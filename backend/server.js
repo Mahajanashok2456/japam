@@ -4,18 +4,30 @@ const express = require('express');
 const cors = require('cors');
 const { MongoClient } = require('mongodb');
 
+function cleanEnv(value, fallback = '') {
+  const trimmed = (value || fallback).trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
-const MONGODB_URI = (process.env.MONGODB_URI || '').trim();
-const MONGODB_DB_NAME = (process.env.MONGODB_DB_NAME || 'japam_sadhana').trim();
-const AUTH_SECRET = (process.env.AUTH_SECRET || '').trim();
-const CORS_ORIGIN = (process.env.CORS_ORIGIN || '*').trim();
+const MONGODB_URI = cleanEnv(process.env.MONGODB_URI);
+const MONGODB_DB_NAME = cleanEnv(process.env.MONGODB_DB_NAME, 'japam_sadhana');
+const AUTH_SECRET = cleanEnv(process.env.AUTH_SECRET);
+const CORS_ORIGIN = cleanEnv(process.env.CORS_ORIGIN, '*');
 
-const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
-const GOOGLE_CLIENT_SECRET = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
-const GOOGLE_REDIRECT_URI = (
-  process.env.GOOGLE_REDIRECT_URI || `http://localhost:${PORT}/api/v1/auth/google/callback`
-).trim();
+const GOOGLE_CLIENT_ID = cleanEnv(process.env.GOOGLE_CLIENT_ID);
+const GOOGLE_CLIENT_SECRET = cleanEnv(process.env.GOOGLE_CLIENT_SECRET);
+const GOOGLE_REDIRECT_URI = cleanEnv(
+  process.env.GOOGLE_REDIRECT_URI,
+  `http://localhost:${PORT}/api/v1/auth/google/callback`
+);
 
 if (!MONGODB_URI) {
   console.error(
@@ -353,6 +365,7 @@ const client = new MongoClient(MONGODB_URI, {
 });
 let db;
 let dbPromise = null;
+let lastDbError = null;
 
 async function initDb() {
   if (db) return db;
@@ -374,10 +387,17 @@ async function initDb() {
       await database.collection('oauth_tickets').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
       db = database;
+      lastDbError = null;
       console.log(`[Japam API] Connected to MongoDB database "${MONGODB_DB_NAME}"`);
       return database;
     })().catch((err) => {
       dbPromise = null;
+      lastDbError = {
+        name: err?.name || 'Error',
+        ...(err?.code !== undefined ? { code: err.code } : {}),
+        ...(err?.codeName ? { codeName: err.codeName } : {}),
+      };
+      console.error('[Japam API] MongoDB init failed:', lastDbError);
       throw err;
     });
   }
@@ -412,6 +432,7 @@ app.get('/health', async (_req, res) => {
     ok: true,
     dbConnected: Boolean(db),
     googleAuthConfigured: Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET),
+    ...(db ? {} : { dbError: lastDbError }),
   });
 });
 
