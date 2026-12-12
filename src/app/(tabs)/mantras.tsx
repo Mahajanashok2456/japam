@@ -114,7 +114,7 @@ export default function MantrasScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: bg }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safeArea, { backgroundColor: bg }]}>
       {/* Top App Bar */}
       <View style={[styles.topBar, { borderBottomColor: borderCol }]}>
         <Pressable
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
-    paddingBottom: Spacing.xxl,
+    paddingBottom: Spacing.xxxl,
   },
   headerSection: {
     marginBottom: Spacing.md,

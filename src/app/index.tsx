@@ -1,11 +1,12 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSadhana } from '../context/SadhanaContext';
-import { Colors } from '../constants/theme';
+import { Colors, Spacing, Typography } from '../constants/theme';
+import { JapamSplashArtwork } from '../components/common/JapamSplashArtwork';
 
 export default function Index() {
-  const { isInitialized, hasOnboarded } = useSadhana();
+  const { isInitialized, hasOnboarded, isDarkTheme } = useSadhana();
   const router = useRouter();
 
   useEffect(() => {
@@ -19,8 +20,21 @@ export default function Index() {
   }, [isInitialized, hasOnboarded, router]);
 
   return (
-    <View style={styles.loadingContainer}>
-      <ActivityIndicator size="large" color={Colors.primary} />
+    <View
+      style={[
+        styles.loadingContainer,
+        { backgroundColor: isDarkTheme ? Colors.eyesClosedBg : Colors.background },
+      ]}
+    >
+      <JapamSplashArtwork size={220} isDark={isDarkTheme} />
+      <Text
+        style={[
+          styles.title,
+          { color: isDarkTheme ? Colors.eyesClosedText : Colors.textPrimary },
+        ]}
+      >
+        Japam
+      </Text>
     </View>
   );
 }
@@ -28,8 +42,15 @@ export default function Index() {
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: Colors.backgroundWarm,
     justifyContent: 'center',
     alignItems: 'center',
+    padding: Spacing.xl,
+  },
+  title: {
+    fontFamily: Typography.fontPlayfair,
+    fontSize: 36,
+    fontWeight: '600',
+    marginTop: Spacing.sm,
+    letterSpacing: 0.8,
   },
 });

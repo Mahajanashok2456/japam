@@ -110,6 +110,25 @@ export default function ProgressScreen() {
     ...stats.weeklyRecords.map((r) => r.count)
   );
 
+  const PLOT_HEIGHT = 116;
+  const targetLineBottom = Math.min(
+    PLOT_HEIGHT,
+    Math.max(10, Math.round((stats.todayTarget / maxWeeklyCount) * PLOT_HEIGHT))
+  );
+
+  const formatChartCount = (count: number): string => {
+    if (count < 1000) return String(count);
+    if (count < 100000) {
+      const k = (count / 1000).toFixed(count % 1000 === 0 ? 0 : 1).replace(/\.0$/, '');
+      return `${k}k`;
+    }
+    if (count < 1000000) {
+      return `${Math.round(count / 1000)}k`;
+    }
+    const m = (count / 1000000).toFixed(1).replace(/\.0$/, '');
+    return `${m}M`;
+  };
+
   const handleOpenSankalpaEditor = () => {
     setSankalpaTitleInput(stats.activeSankalpaTitle || 'Peace & Inner Clarity');
     setSankalpaGoalInput(
@@ -141,7 +160,7 @@ export default function ProgressScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: bg }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safeArea, { backgroundColor: bg }]}>
       {/* Top App Bar */}
       <View style={[styles.topBar, { borderBottomColor: borderCol }]}>
         <Pressable
@@ -216,11 +235,11 @@ export default function ProgressScreen() {
             </View>
             <View style={styles.summaryValueRow}>
               <Text style={[styles.summaryMainValue, { fontFamily: titleFont, color: textMain }]}>
-                {stats.todayChants}
+                {stats.todayChants.toLocaleString()}
               </Text>
               <Pressable onPress={handleOpenTargetEditor} hitSlop={6} style={styles.targetEditPill}>
                 <Text style={[styles.summaryTargetText, { color: textDim }]}>
-                  / {stats.todayTarget}
+                  / {stats.todayTarget.toLocaleString()}
                 </Text>
                 <Pencil size={11} color={Colors.primary} strokeWidth={2} />
               </Pressable>
@@ -269,7 +288,7 @@ export default function ProgressScreen() {
               <Pressable onPress={handleOpenTargetEditor} hitSlop={4}>
                 <Text style={[styles.chartSubtitle, { color: textSub }]}>
                   Total: {weeklyTotal.toLocaleString()} •{' '}
-                  {t('progress.dailyTarget', { target: stats.todayTarget })} •{' '}
+                  {t('progress.dailyTarget', { target: stats.todayTarget.toLocaleString() })} •{' '}
                   <Text style={{ color: Colors.primary, fontWeight: '600' }}>
                     {t('progress.editGoal')}
                   </Text>
@@ -278,95 +297,118 @@ export default function ProgressScreen() {
             </View>
             <View style={[styles.avgBadge, { backgroundColor: warmBg, borderColor: borderCol }]}>
               <Text style={styles.avgBadgeText}>
-                {t('progress.avgPerDay', { avg: avgChantsPerDay })}
+                {t('progress.avgPerDay', { avg: avgChantsPerDay.toLocaleString() })}
               </Text>
             </View>
           </View>
 
-          {/* Visual Bars Container */}
-          <View style={[styles.barsContainer, { borderBottomColor: borderCol }]}>
-            <View style={styles.targetDashedLine}>
-              <Text style={[styles.targetLineLabel, { backgroundColor: cardBg, color: textDim }]}>
-                Target {stats.todayTarget}
-              </Text>
-            </View>
+          {/* Visual Bars Plot Area + X-Axis Labels */}
+          {(() => {
+            const todayIdx = (() => {
+              const d = new Date().getDay();
+              return d === 0 ? 6 : d - 1;
+            })();
 
-            <View style={styles.barsRow}>
-              {stats.weeklyRecords.map((record, idx) => {
-                const isTargetExceeded = record.count >= stats.todayTarget;
-                const isPeak = Boolean(record.isPeak && record.count > 0);
-                const todayIdx = (() => {
-                  const d = new Date().getDay();
-                  return d === 0 ? 6 : d - 1;
-                })();
-                const isToday = idx === todayIdx;
-                const barHeight = Math.min(
-                  130,
-                  Math.max(
-                    record.count > 0 ? 24 : 12,
-                    Math.round((record.count / maxWeeklyCount) * 125)
-                  )
-                );
+            return (
+              <>
+                <View style={[styles.barsContainer, { borderBottomColor: borderCol }]}>
+                  <View
+                    pointerEvents="none"
+                    style={[styles.targetDashedLine, { bottom: targetLineBottom }]}
+                  />
 
-                return (
-                  <Pressable
-                    key={idx}
-                    onPress={() => setSelectedDayIdx(selectedDayIdx === idx ? null : idx)}
-                    style={styles.barCol}
-                  >
-                    <Text
-                      style={[
-                        styles.barCountLabel,
-                        { color: textDim },
-                        isPeak && styles.barCountLabelPeak,
-                        isTargetExceeded && !isPeak && styles.barCountLabelExceeded,
-                      ]}
-                    >
-                      {record.count.toLocaleString()}
-                    </Text>
+                  <View style={styles.barsRow}>
+                    {stats.weeklyRecords.map((record, idx) => {
+                      const isTargetExceeded = record.count >= stats.todayTarget;
+                      const isPeak = Boolean(record.isPeak && record.count > 0);
+                      const isToday = idx === todayIdx;
+                      const barHeight =
+                        record.count <= 0
+                          ? 10
+                          : Math.min(
+                              PLOT_HEIGHT,
+                              Math.max(20, Math.round((record.count / maxWeeklyCount) * PLOT_HEIGHT))
+                            );
 
-                    <View
-                      style={[
-                        styles.barPill,
-                        { height: barHeight, backgroundColor: barInactive },
-                        isPeak && styles.barPillPeak,
-                        isTargetExceeded && !isPeak && styles.barPillExceeded,
-                        isToday && styles.barPillToday,
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.barPillTopCap,
-                          isTargetExceeded && styles.barPillTopCapActive,
-                        ]}
-                      />
-                      {isPeak && (
-                        <View style={styles.peakStarWrap}>
-                          <Star
-                            size={11}
-                            color={Colors.primary}
-                            fill={Colors.primary}
-                            strokeWidth={1.8}
-                          />
-                        </View>
-                      )}
-                    </View>
+                      return (
+                        <Pressable
+                          key={idx}
+                          onPress={() => setSelectedDayIdx(selectedDayIdx === idx ? null : idx)}
+                          style={styles.barCol}
+                        >
+                          <View style={styles.barCountRow}>
+                            {isPeak && (
+                              <Star
+                                size={9}
+                                color={Colors.primary}
+                                fill={Colors.primary}
+                                strokeWidth={1.8}
+                              />
+                            )}
+                            <Text
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                              minimumFontScale={0.72}
+                              style={[
+                                styles.barCountLabel,
+                                { color: textDim },
+                                isPeak && styles.barCountLabelPeak,
+                                isTargetExceeded && !isPeak && styles.barCountLabelExceeded,
+                              ]}
+                            >
+                              {formatChartCount(record.count)}
+                            </Text>
+                          </View>
 
-                    <Text
-                      style={[
-                        styles.barDayText,
-                        { color: textSub },
-                        isToday && styles.barDayTextToday,
-                        isPeak && styles.barDayTextPeak,
-                      ]}
-                    >
-                      {record.day}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
+                          <View
+                            style={[
+                              styles.barPill,
+                              { height: barHeight, backgroundColor: barInactive },
+                              isPeak && styles.barPillPeak,
+                              isTargetExceeded && !isPeak && styles.barPillExceeded,
+                              isToday && styles.barPillToday,
+                            ]}
+                          >
+                            <View
+                              style={[
+                                styles.barPillTopCap,
+                                isTargetExceeded && styles.barPillTopCapActive,
+                              ]}
+                            />
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View style={styles.daysAxisRow}>
+                  {stats.weeklyRecords.map((record, idx) => {
+                    const isPeak = Boolean(record.isPeak && record.count > 0);
+                    const isToday = idx === todayIdx;
+                    return (
+                      <Pressable
+                        key={idx}
+                        onPress={() => setSelectedDayIdx(selectedDayIdx === idx ? null : idx)}
+                        style={styles.dayAxisCell}
+                      >
+                        <Text
+                          style={[
+                            styles.barDayText,
+                            { color: textSub },
+                            isToday && styles.barDayTextToday,
+                            isPeak && styles.barDayTextPeak,
+                          ]}
+                        >
+                          {record.day}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
+            );
+          })()}
 
           {selectedDayIdx !== null && (
             <View style={[styles.tooltipBox, { backgroundColor: warmBg, borderColor: borderCol }]}>
@@ -374,7 +416,7 @@ export default function ProgressScreen() {
                 <Text style={{ fontWeight: '700' }}>
                   {stats.weeklyRecords[selectedDayIdx].dayName}:
                 </Text>{' '}
-                {stats.weeklyRecords[selectedDayIdx].count} chants recited (
+                {stats.weeklyRecords[selectedDayIdx].count.toLocaleString()} chants recited (
                 {Math.floor(stats.weeklyRecords[selectedDayIdx].count / (preferences.malaSize || 108))}{' '}
                 Malas)
               </Text>
@@ -389,6 +431,12 @@ export default function ProgressScreen() {
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: barInactive }]} />
               <Text style={[styles.legendText, { color: textDim }]}>Reflective Pace</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={styles.legendDashedLine} />
+              <Text style={[styles.legendText, { color: textDim }]}>
+                Goal ({stats.todayTarget.toLocaleString()})
+              </Text>
             </View>
           </View>
         </View>
@@ -776,7 +824,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
-    paddingBottom: Spacing.xxl,
+    paddingBottom: Spacing.xxxl,
     gap: Spacing.md,
   },
   guestWarningCard: {
@@ -895,27 +943,20 @@ const styles = StyleSheet.create({
     color: Colors.goldDark,
   },
   barsContainer: {
-    height: 160,
+    height: 148,
     justifyContent: 'flex-end',
     position: 'relative',
     borderBottomWidth: 1,
-    paddingBottom: 4,
+    overflow: 'hidden',
   },
   targetDashedLine: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 74,
     borderBottomWidth: 1,
     borderStyle: 'dashed',
-    borderBottomColor: 'rgba(185, 142, 52, 0.4)',
-    alignItems: 'flex-end',
-  },
-  targetLineLabel: {
-    fontFamily: Typography.fontSans,
-    fontSize: 9,
-    paddingHorizontal: 4,
-    marginBottom: -6,
+    borderBottomColor: 'rgba(185, 142, 52, 0.48)',
+    zIndex: 1,
   },
   barsRow: {
     flexDirection: 'row',
@@ -926,11 +967,21 @@ const styles = StyleSheet.create({
   barCol: {
     flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 2,
+  },
+  barCountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    height: 18,
+    marginBottom: 4,
+    maxWidth: '100%',
   },
   barCountLabel: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 9,
-    marginBottom: 4,
+    fontSize: 9.5,
+    flexShrink: 1,
   },
   barCountLabelPeak: {
     color: Colors.primary,
@@ -941,7 +992,10 @@ const styles = StyleSheet.create({
   },
   barPill: {
     width: 24,
-    borderRadius: Radii.sm,
+    borderTopLeftRadius: Radii.sm,
+    borderTopRightRadius: Radii.sm,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
     position: 'relative',
   },
   barPillExceeded: {
@@ -969,15 +1023,19 @@ const styles = StyleSheet.create({
   barPillTopCapActive: {
     backgroundColor: Colors.goldPale,
   },
-  peakStarWrap: {
-    position: 'absolute',
-    top: -14,
-    alignSelf: 'center',
+  daysAxisRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 6,
+  },
+  dayAxisCell: {
+    flex: 1,
+    alignItems: 'center',
   },
   barDayText: {
     fontFamily: Typography.fontSans,
     fontSize: 10,
-    marginTop: 6,
   },
   barDayTextToday: {
     color: Colors.primary,
@@ -1000,8 +1058,10 @@ const styles = StyleSheet.create({
   },
   legendRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     marginTop: Spacing.md,
     paddingTop: Spacing.xs,
   },
@@ -1014,6 +1074,12 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  legendDashedLine: {
+    width: 14,
+    borderBottomWidth: 1.5,
+    borderStyle: 'dashed',
+    borderBottomColor: 'rgba(185, 142, 52, 0.75)',
   },
   legendText: {
     fontFamily: Typography.fontSans,

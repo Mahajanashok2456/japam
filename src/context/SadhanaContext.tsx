@@ -894,13 +894,13 @@ export const SadhanaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (preferences.authProvider === 'guest') {
       return {
         status: 'idle' as SyncStatus,
-        message: 'Guest mode is temporary device storage. Sign in with Google to sync to MongoDB Cloud.',
+        message: 'Guest mode is temporary device storage. Sign in with Google to enable cloud backup.',
       };
     }
     if (!preferences.consent.cloudSyncConsent) {
       return {
         status: 'idle' as SyncStatus,
-        message: 'Enable Cloud Sync consent in Privacy settings to sync with MongoDB.',
+        message: 'Enable Cloud Backup Consent in Privacy settings to back up your data.',
       };
     }
     return pushToCloudIfConsented();
@@ -1157,7 +1157,7 @@ export const SadhanaProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return {
         success: false,
         status: 'idle' as SyncStatus,
-        message: 'Sign in with Google first to retrieve your MongoDB cloud backup.',
+        message: 'Sign in with Google first to restore your cloud backup.',
       };
     }
     if (!preferences.userId) {

@@ -139,7 +139,7 @@ export default function SettingsScreen() {
   const activeChime: ChimeSound = preferences.chimeSound === 'silent' ? 'silent' : 'bell';
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: bg }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safeArea, { backgroundColor: bg }]}>
       {/* Top App Bar */}
       <View style={[styles.topBar, { borderBottomColor: borderCol }]}>
         <Pressable
@@ -239,7 +239,7 @@ export default function SettingsScreen() {
               </Text>
 
               <Text style={[styles.profileIdLabel, { color: accentText }]}>
-                Sanctuary ID: {preferences.userId || '...'}
+                User ID: {preferences.userId || '...'}
               </Text>
             </View>
           </View>
@@ -557,17 +557,12 @@ export default function SettingsScreen() {
 
             <View style={[styles.cardDivider, { backgroundColor: borderCol }]} />
 
-            {/* Unified Dark Mode (Eyes-Closed Sanctuary) */}
+            {/* Dark Mode */}
             <View style={styles.cardBlock}>
               <View style={styles.rowBetween}>
-                <View style={{ flex: 1, paddingRight: Spacing.sm }}>
-                  <Text style={[styles.cardLabel, { color: textBody }]}>
-                    Dark Mode (Eyes-Closed Sanctuary)
-                  </Text>
-                  <Text style={[styles.malaExplainer, { color: textDim }]}>
-                    Low-glare dark sanctuary theme across all screens for peaceful chanting.
-                  </Text>
-                </View>
+                <Text style={[styles.cardLabel, { color: textBody }]}>
+                  Dark Mode
+                </Text>
                 <Switch
                   value={isDarkTheme}
                   onValueChange={toggleEyesClosed}
@@ -645,10 +640,10 @@ export default function SettingsScreen() {
               <View style={styles.rowBetween}>
                 <View style={{ flex: 1, paddingRight: Spacing.sm }}>
                   <Text style={[styles.cardLabel, { color: textBody }]}>
-                    MongoDB Cloud Backup Consent
+                    Cloud Backup Consent
                   </Text>
                   <Text style={[styles.malaExplainer, { color: textDim }]}>
-                    Sync your Japa counts, streaks &amp; mantras to cloud under your Unique ID.
+                    Keep your Japa counts, streaks, and User ID backed up in the cloud.
                   </Text>
                 </View>
                 <Switch
@@ -792,7 +787,7 @@ export default function SettingsScreen() {
             <Text style={[styles.customModalDesc, { color: textSub }]}>
               {isGuest
                 ? 'This will permanently erase all Japa counts, streaks, custom mantras, and preferences stored on this device.'
-                : 'This will permanently delete your Google-linked Sanctuary profile and Japa backup from our cloud servers, as well as all local data on this device. This cannot be undone.'}
+                : 'This will permanently delete your Google-linked profile and cloud backup, as well as all local data on this device. This cannot be undone.'}
             </Text>
 
             {deleteError ? (
@@ -866,7 +861,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
-    paddingBottom: Spacing.xxl,
+    paddingBottom: Spacing.xxxl,
     gap: Spacing.lg,
   },
   profileCard: {

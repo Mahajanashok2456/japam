@@ -71,7 +71,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
-            {/* Unique ID badge */}
+            {/* User ID badge */}
             <View style={[styles.idBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
               <View style={styles.idRow}>
                 <MaterialCommunityIcons
@@ -80,7 +80,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({
                   color={isDarkTheme ? Colors.goldLight : Colors.primaryDark}
                 />
                 <Text style={[styles.idLabel, { color: textPrimary }]}>
-                  Your Unique Sanctuary ID
+                  Your User ID
                 </Text>
               </View>
               <Text
@@ -93,40 +93,38 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({
                 {userId || 'Generating...'}
               </Text>
               <Text style={[styles.idHint, { color: textMuted }]}>
-                Every user receives a unique ID so your Japa counts are cached locally on this
-                device and can be retrieved from MongoDB cloud backup without requiring a mandatory
-                login.
+                Your User ID keeps your Japa counts, streaks, and app data backed up in the cloud
+                so you can restore them anytime.
               </Text>
             </View>
 
-            {/* 1. Local Caching & Japa Data Storage */}
+            {/* 1. Local App Storage */}
             <View style={[styles.sectionCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
               <View style={styles.sectionHeader}>
                 <Ionicons name="hardware-chip-outline" size={18} color={Colors.primary} />
                 <Text style={[styles.sectionTitle, { color: textPrimary }]}>
-                  1. Essential Japa &amp; Cache Storage (Always Active)
+                  1. Local App Storage (Always Active)
                 </Text>
               </View>
               <Text style={[styles.sectionBody, { color: textMuted }]}>
                 Your bead counts, completed malas, streaks, sankalpas, and mantra preferences are
-                stored locally in fast device cache so chanting always works offline and never loses
-                progress.
+                saved on this device so chanting always works offline.
               </Text>
             </View>
 
-            {/* 2. MongoDB Cloud Sync Consent */}
+            {/* 2. Cloud Backup Consent */}
             <View style={[styles.sectionCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
               <View style={styles.switchRow}>
                 <View style={styles.switchTextWrap}>
                   <View style={styles.sectionHeader}>
                     <Ionicons name="cloud-upload-outline" size={18} color={Colors.primary} />
                     <Text style={[styles.sectionTitle, { color: textPrimary }]}>
-                      2. MongoDB Cloud Backup &amp; Retrieval
+                      2. Cloud Backup Consent
                     </Text>
                   </View>
                   <Text style={[styles.sectionBody, { color: textMuted }]}>
-                    Allow syncing your Japa progress, rounds, and mantras under your Unique ID to
-                    our MongoDB database so you can retrieve your data anytime.
+                    Keep your Japa counts, streaks, mantras, and User ID backed up in the cloud so
+                    you never lose your progress.
                   </Text>
                 </View>
                 <Switch

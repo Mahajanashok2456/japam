@@ -111,8 +111,8 @@ const AccountChoiceModalBody: React.FC<{
                 {isLoading ? 'Connecting to Google...' : 'Continue with Google'}
               </Text>
               <Text style={[styles.optionDesc, { color: textMuted }]}>
-                Connect your Unique ID ({preferences.userId || '...'}) to MongoDB Cloud in one tap.
-                Every bead, mala, and streak starts recording securely across devices.
+                Back up your Japa counts, streaks, and User ID ({preferences.userId || '...'}) to
+                the cloud in one tap so your progress stays safe across devices.
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={Colors.primary} />

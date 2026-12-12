@@ -238,6 +238,7 @@ export default function ChantScreen() {
 
   return (
     <SafeAreaView
+      edges={['top', 'left', 'right']}
       style={[
         styles.safeArea,
         isDarkTheme && styles.safeAreaDark,

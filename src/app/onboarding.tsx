@@ -10,10 +10,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { FontAwesome5, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography, getFont } from '../constants/theme';
 import { useSadhana } from '../context/SadhanaContext';
 import { AnimatedDiya } from '../components/common/AnimatedDiya';
+import { JapamSplashArtwork } from '../components/common/JapamSplashArtwork';
 import { ConsentModal } from '../components/common/ConsentModal';
 import { Language } from '../types';
 import { hapticService } from '../services/hapticService';
@@ -100,16 +101,10 @@ export default function OnboardingScreen() {
             <View style={styles.accentLine} />
           </View>
 
-          {/* Central Sacred Diya Composition */}
+          {/* Central Person Doing Japam with Beads */}
           <View style={styles.splashCenter}>
-            {/* Sacred Om Symbol above Diya */}
-            <View style={styles.omBadgeWrap}>
-              <FontAwesome5 name="om" size={38} color={Colors.textPrimary} />
-            </View>
-
-            {/* Reusable Animated Diya (Brass Lamp + Lotus Base + Flickering Flame) */}
             <View style={styles.diyaWrap}>
-              <AnimatedDiya size={180} showGlow />
+              <JapamSplashArtwork size={230} />
             </View>
 
             {/* Title & Tagline */}
@@ -680,9 +675,9 @@ export default function OnboardingScreen() {
 
               <View style={styles.consentRow}>
                 <View style={{ flex: 1, paddingRight: 8 }}>
-                  <Text style={styles.consentLabel}>Cloud Japa Backup (MongoDB)</Text>
+                  <Text style={styles.consentLabel}>Cloud Backup Consent</Text>
                   <Text style={styles.consentSub}>
-                    Sync your counts &amp; malas under your Unique ID for retrieval anytime.
+                    Keep your Japa counts, streaks, and User ID backed up in the cloud.
                   </Text>
                 </View>
                 <Switch

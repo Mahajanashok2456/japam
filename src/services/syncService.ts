@@ -247,7 +247,7 @@ class SyncService {
         picture: json.picture,
         authProvider: json.authProvider || 'google',
         isNewUser: json.isNewUser,
-        message: 'Signed in with Google! Your Japa data is now recording to MongoDB.',
+        message: 'Signed in with Google! Your Japa counts, streaks, and User ID are now backed up to the cloud.',
       };
     } catch {
       return {
@@ -382,7 +382,7 @@ class SyncService {
     if (!token) {
       return {
         status: 'idle',
-        message: 'Guest mode active — sign in with Google to store Japa data in MongoDB.',
+        message: 'Guest mode active — sign in with Google to back up your data to the cloud.',
       };
     }
 
@@ -391,7 +391,7 @@ class SyncService {
       await this.markDirty();
       return {
         status: 'unconfigured',
-        message: 'Saved in local cache. Set EXPO_PUBLIC_API_URL to sync with MongoDB.',
+        message: 'Saved locally. Cloud backup is not configured yet.',
       };
     }
 
@@ -429,7 +429,7 @@ class SyncService {
       return {
         status: 'synced',
         syncedAt: meta.lastSyncedAt,
-        message: 'Synced to MongoDB cloud',
+        message: 'Backed up to cloud',
       };
     } catch {
       await this.markDirty();
@@ -451,7 +451,7 @@ class SyncService {
       return {
         success: false,
         status: 'idle',
-        message: 'Please sign in with Google first to retrieve your MongoDB cloud backup.',
+        message: 'Please sign in with Google first to restore your cloud backup.',
       };
     }
 
@@ -460,7 +460,7 @@ class SyncService {
       return {
         success: false,
         status: 'unconfigured',
-        message: 'Set EXPO_PUBLIC_API_URL to retrieve data from MongoDB.',
+        message: 'Cloud backup is not configured yet.',
       };
     }
 
