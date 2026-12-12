@@ -71,17 +71,6 @@ function authRateLimit(req, res, next) {
   return next();
 }
 
-// Single-use 60-second auth ticket store (never put JWT Bearer tokens in redirect URLs)
-const googleTicketStore = new Map();
-setInterval(() => {
-  const now = Date.now();
-  for (const [ticket, entry] of googleTicketStore.entries()) {
-    if (now > entry.exp) {
-      googleTicketStore.delete(ticket);
-    }
-  }
-}, 60 * 1000).unref();
-
 function isAllowedAppRedirectUri(uri) {
   if (!uri || typeof uri !== 'string' || uri.length > 512) return false;
   return (
@@ -358,25 +347,53 @@ function requireAuthOwner(req, res, next) {
   return next();
 }
 
-const client = new MongoClient(MONGODB_URI);
+const client = new MongoClient(MONGODB_URI, {
+  maxPoolSize: 5,
+  serverSelectionTimeoutMS: 5000,
+});
 let db;
+let dbPromise = null;
 
 async function initDb() {
-  await client.connect();
-  db = client.db(MONGODB_DB_NAME);
+  if (db) return db;
+  if (!dbPromise) {
+    dbPromise = (async () => {
+      await client.connect();
+      const database = client.db(MONGODB_DB_NAME);
 
-  await db.collection('users').createIndex({ userId: 1 }, { unique: true });
-  await db.collection('users').createIndex({ email: 1 }, { unique: true });
-  await db.collection('users').createIndex({ googleSub: 1 }, { unique: true, sparse: true });
-  await db.collection('sadhana_states').createIndex({ userId: 1 }, { unique: true });
-  await db.collection('consent_logs').createIndex({ userId: 1, recordedAt: -1 });
-  await db.collection('interest_events').createIndex({ userId: 1, timestamp: -1 });
-  await db
-    .collection('interest_events')
-    .createIndex({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 180 });
+      await database.collection('users').createIndex({ userId: 1 }, { unique: true });
+      await database.collection('users').createIndex({ email: 1 }, { unique: true });
+      await database.collection('users').createIndex({ googleSub: 1 }, { unique: true, sparse: true });
+      await database.collection('sadhana_states').createIndex({ userId: 1 }, { unique: true });
+      await database.collection('consent_logs').createIndex({ userId: 1, recordedAt: -1 });
+      await database.collection('interest_events').createIndex({ userId: 1, timestamp: -1 });
+      await database
+        .collection('interest_events')
+        .createIndex({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 180 });
+      await database.collection('oauth_tickets').createIndex({ ticket: 1 }, { unique: true });
+      await database.collection('oauth_tickets').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-  console.log(`[Japam API] Connected to MongoDB database "${MONGODB_DB_NAME}"`);
+      db = database;
+      console.log(`[Japam API] Connected to MongoDB database "${MONGODB_DB_NAME}"`);
+      return database;
+    })().catch((err) => {
+      dbPromise = null;
+      throw err;
+    });
+  }
+  return dbPromise;
 }
+
+async function requireDb(_req, res, next) {
+  try {
+    await initDb();
+    return next();
+  } catch {
+    return res.status(503).json({ error: 'Database connection unavailable.' });
+  }
+}
+
+app.use('/api/v1/users', requireDb);
 
 app.get('/', (_req, res) => {
   res.json({
@@ -385,7 +402,12 @@ app.get('/', (_req, res) => {
   });
 });
 
-app.get('/health', (_req, res) => {
+app.get('/health', async (_req, res) => {
+  try {
+    await initDb();
+  } catch {
+    // Report dbConnected: false below without crashing health probe
+  }
   res.json({
     ok: true,
     dbConnected: Boolean(db),
@@ -394,7 +416,7 @@ app.get('/health', (_req, res) => {
 });
 
 // Issue short sequential User ID (001..099, A1..A99, B1..) for new guests/devices
-app.post('/api/v1/ids/next', authRateLimit, async (_req, res) => {
+app.post('/api/v1/ids/next', authRateLimit, requireDb, async (_req, res) => {
   try {
     if (!db) {
       return res.status(503).json({ error: 'Database not ready.' });
@@ -432,7 +454,7 @@ app.get('/api/v1/auth/google/start', authRateLimit, (req, res) => {
 });
 
 // Step 2 (Browser OAuth): Receive Google auth code, verify ID token, return 60s single-use ticket
-app.get('/api/v1/auth/google/callback', authRateLimit, async (req, res) => {
+app.get('/api/v1/auth/google/callback', authRateLimit, requireDb, async (req, res) => {
   const stateData = verifyOAuthState(String(req.query.state || ''));
   if (!stateData) {
     return res.status(400).send('Invalid or expired sign-in state. Please try again from the app.');
@@ -505,9 +527,13 @@ app.get('/api/v1/auth/google/callback', authRateLimit, async (req, res) => {
     }
 
     const ticket = crypto.randomBytes(24).toString('hex');
-    googleTicketStore.set(ticket, {
-      ...verified,
-      exp: Date.now() + 60 * 1000, // 60-second single-use ticket
+    await db.collection('oauth_tickets').insertOne({
+      ticket,
+      googleSub: verified.googleSub,
+      email: verified.email,
+      ...(verified.name ? { name: verified.name } : {}),
+      ...(verified.picture ? { picture: verified.picture } : {}),
+      expiresAt: new Date(Date.now() + 60 * 1000), // 60-second single-use ticket
     });
 
     return res.redirect(
@@ -523,13 +549,15 @@ app.get('/api/v1/auth/google/callback', authRateLimit, async (req, res) => {
 });
 
 // Step 3 (Browser OAuth): Exchange single-use ticket for Japam Bearer token + link Guest ID
-app.post('/api/v1/auth/google/exchange', authRateLimit, async (req, res) => {
+app.post('/api/v1/auth/google/exchange', authRateLimit, requireDb, async (req, res) => {
   try {
     const ticket = String(req.body?.ticket || '').trim();
-    const entry = googleTicketStore.get(ticket);
-    googleTicketStore.delete(ticket);
+    if (!ticket) {
+      return res.status(401).json({ error: 'Google sign-in ticket expired. Please try again.' });
+    }
 
-    if (!entry || Date.now() > entry.exp) {
+    const entry = await db.collection('oauth_tickets').findOneAndDelete({ ticket });
+    if (!entry || !entry.expiresAt || Date.now() > new Date(entry.expiresAt).getTime()) {
       return res.status(401).json({ error: 'Google sign-in ticket expired. Please try again.' });
     }
 
@@ -549,7 +577,7 @@ app.post('/api/v1/auth/google/exchange', authRateLimit, async (req, res) => {
 });
 
 // Direct Google ID Token Sign-In (for future native Google One-Tap / Credential Manager builds)
-app.post('/api/v1/auth/google', authRateLimit, async (req, res) => {
+app.post('/api/v1/auth/google', authRateLimit, requireDb, async (req, res) => {
   try {
     if (!GOOGLE_CLIENT_ID) {
       return res.status(503).json({ error: 'Google Sign-In is not configured on the server.' });
@@ -729,13 +757,17 @@ app.delete('/api/v1/users/:userId', requireAuthOwner, async (req, res) => {
   }
 });
 
-initDb()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`[Japam API] Listening securely on port ${PORT}`);
+if (require.main === module && !process.env.VERCEL) {
+  initDb()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`[Japam API] Listening securely on port ${PORT}`);
+      });
+    })
+    .catch(() => {
+      console.error('[Japam API] Failed to connect to MongoDB. Verify MONGODB_URI in backend/.env');
+      process.exit(1);
     });
-  })
-  .catch(() => {
-    console.error('[Japam API] Failed to connect to MongoDB. Verify MONGODB_URI in backend/.env');
-    process.exit(1);
-  });
+}
+
+module.exports = app;
