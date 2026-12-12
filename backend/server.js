@@ -1,4 +1,5 @@
 require('dotenv').config();
+const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
@@ -59,6 +60,7 @@ app.use(
   })
 );
 app.use(express.json({ limit: '512kb' }));
+app.use(express.static(path.join(__dirname, '../website')));
 
 // Lightweight in-memory rate limiter for auth routes (prevents abuse)
 const authRateMap = new Map();
