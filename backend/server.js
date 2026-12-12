@@ -378,6 +378,13 @@ async function initDb() {
   console.log(`[Japam API] Connected to MongoDB database "${MONGODB_DB_NAME}"`);
 }
 
+app.get('/', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'japam-sadhana-api',
+  });
+});
+
 app.get('/health', (_req, res) => {
   res.json({
     ok: true,
