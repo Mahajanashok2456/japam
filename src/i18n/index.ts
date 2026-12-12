@@ -1,5 +1,5 @@
 import * as Localization from 'expo-localization';
-import i18n from 'i18next';
+import i18n, { changeLanguage, use as applyI18nPlugin } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './en.json';
 import hi from './hi.json';
@@ -22,7 +22,7 @@ if (deviceLanguage === 'te') {
   initialLanguage = 'hi';
 }
 
-i18n.use(initReactI18next).init({
+applyI18nPlugin(initReactI18next).init({
   compatibilityJSON: 'v4',
   resources,
   lng: initialLanguage,
@@ -33,7 +33,7 @@ i18n.use(initReactI18next).init({
 });
 
 export const changeAppLanguage = async (language: 'en' | 'te' | 'hi') => {
-  await i18n.changeLanguage(language);
+  await changeLanguage(language);
 };
 
 export default i18n;

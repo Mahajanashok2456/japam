@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "japam-app",
+    "name": "Japam",
     "slug": "japam-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,16 +8,21 @@
     "scheme": "japamapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "infoPlist": {}
     },
     "android": {
+      "package": "com.japam.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "web": {
       "output": "server",
@@ -33,13 +38,41 @@
           "imageWidth": 76
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
       "expo-sharing",
       "expo-audio",
-      "expo-localization"
+      "expo-localization",
+      "expo-asset",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-secure-store",
+      [
+        "@sentry/react-native",
+        {
+          "organization": "mahajan-vf",
+          "project": "japam-app"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "c29561fd-b170-4c28-b0cd-396d035a71ae"
+      }
     }
   }
 }

@@ -1,55 +1,62 @@
-import { Platform } from 'react-native';
+import { Language } from '../types';
 
 export const Colors = {
-  // Sacred Saffron & Fire
-  primary: '#E8751A',
-  primaryDark: '#984700',
-  primaryLight: '#FFDBC8',
-  primaryContainer: '#F28C38',
+  // Sacred Saffron & Burnished Gold
+  primary: '#DC6B19',
+  primaryDark: '#9A4306',
+  primaryLight: '#FDE8D7',
+  primaryContainer: '#EE8733',
   onPrimary: '#FFFFFF',
 
-  // Temple Maroon & Aged Kumkum Typography
-  textPrimary: '#5A1A12',
-  textSecondary: '#96473b',
-  textMuted: '#574237',
-  textTertiary: '#8A7265',
+  // Temple Bronze & Kumkum Typography
+  textPrimary: '#3E150D',
+  textSecondary: '#5D2318',
+  textMuted: '#6D4F42',
+  textTertiary: '#8E7366',
   textInverse: '#F9F0DF',
 
-  // Auspicious Brass & Bell Gold
-  gold: '#D4A64A',
-  goldDark: '#B98E34',
-  goldLight: '#F0BF60',
-  goldPale: '#FFDEA5',
+  // Auspicious Antique Brass & Saffron Gold
+  gold: '#C99632',
+  goldDark: '#9D6E18',
+  goldLight: '#ECC064',
+  goldPale: '#FCE7BA',
 
-  // Dawn Sanctum Surfaces
-  background: '#FFF8F0',
-  backgroundWarm: '#FFF6E5',
+  // Warm Temple Ivory Surfaces
+  background: '#FAF3E7',
+  backgroundWarm: '#F6EBDA',
   surface: '#FFFFFF',
   surfaceIvory: '#FFFDF8',
-  surfaceWarm: '#FCF3E2',
-  surfaceContainer: '#F6EDDC',
-  surfaceContainerHigh: '#F0E7D7',
+  surfaceWarm: '#F8EFE0',
+  surfaceContainer: '#F2E6D3',
+  surfaceContainerHigh: '#EADBC4',
 
-  // Borders & Wireframes
-  border: '#DEC1B1',
-  borderLight: 'rgba(222, 193, 177, 0.4)',
-  borderGold: 'rgba(212, 166, 74, 0.35)',
-  borderActive: 'rgba(232, 117, 26, 0.55)',
+  // Natural Stone & Gold Hairlines
+  border: '#DFC7AE',
+  borderLight: 'rgba(185, 142, 52, 0.22)',
+  borderGold: 'rgba(201, 150, 50, 0.38)',
+  borderActive: 'rgba(220, 107, 25, 0.55)',
 
-  // Eyes-Closed Mode / Ratri Night Palettes
-  eyesClosedBg: '#18150D',
-  eyesClosedSurface: '#1F1B11',
-  eyesClosedCard: '#242015',
-  eyesClosedBorder: '#343025',
-  eyesClosedText: '#F9F0DF',
-  eyesClosedTextMuted: '#DEC1B1',
+  // Dark Mode (Ratri Sanctuary)
+  eyesClosedBg: '#14100A',
+  eyesClosedSurface: '#1D170F',
+  eyesClosedCard: '#241D14',
+  eyesClosedBorder: '#382E20',
+  eyesClosedText: '#F6EBDA',
+  eyesClosedTextMuted: '#D6BEA4',
 
   // Status
-  success: '#3B7A57',
-  error: '#BA1A1A',
+  success: '#2E7D4A',
+  error: '#B92B27',
 } as const;
 
-import { Language } from '../types';
+export const Gradients = {
+  ivoryBackdrop: ['#FCF8F0', '#F8EFE1', '#F2E4CE'] as const,
+  darkBackdrop: ['#17120B', '#120E08', '#0C0905'] as const,
+  saffronButton: ['#EC8226', '#D56013'] as const,
+  goldAccent: ['#ECC064', '#C99632'] as const,
+  ivoryDisc: ['#FFFFFF', '#FFFBF2', '#F8EEDC'] as const,
+  darkDisc: ['#272016', '#1E1810', '#16110B'] as const,
+} as const;
 
 export const Typography = {
   // English Fonts
@@ -122,24 +129,24 @@ export const Radii = {
 
 export const Shadows = {
   diya: {
-    shadowColor: '#5A1A12',
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: '#3E150D',
+    shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 16,
-    elevation: 3,
+    elevation: 4,
   },
   saffronGlow: {
-    shadowColor: '#E8751A',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
+    shadowColor: '#DC6B19',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
     elevation: 5,
   },
   subtle: {
-    shadowColor: '#5A1A12',
+    shadowColor: '#3E150D',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
 } as const;

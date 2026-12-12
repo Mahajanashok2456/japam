@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography, Radii } from '../../constants/theme';
-import { useSadhana } from '../../context/SadhanaContext';
 
 interface JapamDivineModalProps {
   visible: boolean;
@@ -20,7 +19,6 @@ interface JapamDivineModalProps {
 type PlanType = 'yearly' | 'monthly' | 'lifetime';
 
 export const JapamDivineModal: React.FC<JapamDivineModalProps> = ({ visible, onClose }) => {
-  const { unlockPremiumSimulation } = useSadhana();
   const [selectedPlan, setSelectedPlan] = useState<PlanType>('yearly');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [blessingMessage, setBlessingMessage] = useState<string>('');
@@ -29,8 +27,7 @@ export const JapamDivineModal: React.FC<JapamDivineModalProps> = ({ visible, onC
     setIsProcessing(true);
     setTimeout(() => {
       setIsProcessing(false);
-      setBlessingMessage('Blessed! Japam Divine unlocked for your sacred sadhana.');
-      unlockPremiumSimulation();
+      setBlessingMessage('Blessed! Thank you for supporting your sacred sadhana.');
       setTimeout(() => {
         setBlessingMessage('');
         onClose();
@@ -104,9 +101,9 @@ export const JapamDivineModal: React.FC<JapamDivineModalProps> = ({ visible, onC
                   <Ionicons name="checkmark" size={12} color="#7B5800" />
                 </View>
                 <View style={styles.featureTextCol}>
-                  <Text style={styles.featureTitle}>Sacred archive backup & export</Text>
+                  <Text style={styles.featureTitle}>Priority cloud history &amp; multi-device sync</Text>
                   <Text style={styles.featureDesc}>
-                    Safely export your lifelong consecrated counts to file.
+                    Keep long-term sankalpa milestones backed up seamlessly across devices.
                   </Text>
                 </View>
               </View>
@@ -116,9 +113,9 @@ export const JapamDivineModal: React.FC<JapamDivineModalProps> = ({ visible, onC
                   <Ionicons name="checkmark" size={12} color="#7B5800" />
                 </View>
                 <View style={styles.featureTextCol}>
-                  <Text style={styles.featureTitle}>Dawn & Ratri sanctum themes</Text>
+                  <Text style={styles.featureTitle}>Sacred Tanpura &amp; Shankha audio packs</Text>
                   <Text style={styles.featureDesc}>
-                    Reflective night modes tailored for deep twilight chanting.
+                    Upcoming ambient drones &amp; temple resonance crafted for deep focus.
                   </Text>
                 </View>
               </View>

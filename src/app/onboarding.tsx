@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Pressable,
   ScrollView,
+  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -13,17 +14,19 @@ import { FontAwesome5, Ionicons, MaterialCommunityIcons } from '@expo/vector-ico
 import { Colors, Spacing, Typography, getFont } from '../constants/theme';
 import { useSadhana } from '../context/SadhanaContext';
 import { AnimatedDiya } from '../components/common/AnimatedDiya';
+import { ConsentModal } from '../components/common/ConsentModal';
 import { Language } from '../types';
 import { hapticService } from '../services/hapticService';
 
 export default function OnboardingScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { preferences, updatePreferences, completeOnboarding } = useSadhana();
+  const { preferences, updatePreferences, updateConsent, completeOnboarding } = useSadhana();
 
   // Steps: 0 = Splash, 1 = Language Selection, 2 = Tap to Chant, 3 = Complete Mala, 4 = Goals & Streak
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [demoCount, setDemoCount] = useState<number>(1);
+  const [showConsentModal, setShowConsentModal] = useState<boolean>(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Splash auto-advance after 2 seconds
@@ -51,6 +54,9 @@ export default function OnboardingScreen() {
   };
 
   const handleFinish = async () => {
+    if (!preferences.consent.acceptedTermsAndPrivacy) {
+      updateConsent({ acceptedTermsAndPrivacy: true });
+    }
     hapticService.triggerMalaComplete(preferences.tactilePulseEnabled);
     await completeOnboarding();
     router.replace('/(tabs)');
@@ -58,6 +64,10 @@ export default function OnboardingScreen() {
 
   const handleSkip = async () => {
     hapticService.triggerSelection(preferences.tactilePulseEnabled);
+    if (!preferences.consent.acceptedTermsAndPrivacy) {
+      setShowConsentModal(true);
+      return;
+    }
     await completeOnboarding();
     router.replace('/(tabs)');
   };
@@ -370,6 +380,13 @@ export default function OnboardingScreen() {
             <Ionicons name="arrow-forward" size={18} color={Colors.onPrimary} />
           </Pressable>
         </View>
+
+        <ConsentModal
+          visible={showConsentModal}
+          onClose={() => setShowConsentModal(false)}
+          onConfirmAccept={handleFinish}
+          mode="onboarding"
+        />
       </SafeAreaView>
     );
   }
@@ -648,6 +665,73 @@ export default function OnboardingScreen() {
                 'Set your daily sankalpa, maintain your sacred streak, and watch your spiritual discipline grow.'
               )}
             </Text>
+
+            {/* Privacy & Cloud Sync Consent Box */}
+            <View style={styles.consentCard}>
+              <View style={styles.consentHeaderRow}>
+                <View style={styles.consentTitleWrap}>
+                  <Ionicons name="shield-checkmark-outline" size={16} color={Colors.primary} />
+                  <Text style={styles.consentTitle}>Privacy &amp; Data Consent</Text>
+                </View>
+                <Pressable onPress={() => setShowConsentModal(true)} hitSlop={8}>
+                  <Text style={styles.consentLink}>Full Policy</Text>
+                </Pressable>
+              </View>
+
+              <View style={styles.consentRow}>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={styles.consentLabel}>Cloud Japa Backup (MongoDB)</Text>
+                  <Text style={styles.consentSub}>
+                    Sync your counts &amp; malas under your Unique ID for retrieval anytime.
+                  </Text>
+                </View>
+                <Switch
+                  value={preferences.consent.cloudSyncConsent}
+                  onValueChange={(val) => updateConsent({ cloudSyncConsent: val })}
+                  trackColor={{ false: '#DFD4C3', true: Colors.primary }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
+              <View style={styles.consentRow}>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={styles.consentLabel}>Future Store Personalization</Text>
+                  <Text style={styles.consentSub}>
+                    Optional: tailor future Sacred Store product suggestions from items you explore.
+                  </Text>
+                </View>
+                <Switch
+                  value={preferences.consent.personalizationInterestConsent}
+                  onValueChange={(val) =>
+                    updateConsent({ personalizationInterestConsent: val })
+                  }
+                  trackColor={{ false: '#DFD4C3', true: Colors.primary }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
+              <Pressable
+                onPress={() =>
+                  updateConsent({
+                    acceptedTermsAndPrivacy: !preferences.consent.acceptedTermsAndPrivacy,
+                  })
+                }
+                style={styles.termsCheckRow}
+              >
+                <Ionicons
+                  name={preferences.consent.acceptedTermsAndPrivacy ? 'checkbox' : 'square-outline'}
+                  size={18}
+                  color={
+                    preferences.consent.acceptedTermsAndPrivacy
+                      ? Colors.primary
+                      : Colors.textTertiary
+                  }
+                />
+                <Text style={styles.termsCheckText}>
+                  I accept the local caching &amp; privacy terms (ad-free always)
+                </Text>
+              </Pressable>
+            </View>
           </View>
         )}
       </ScrollView>
@@ -695,6 +779,13 @@ export default function OnboardingScreen() {
           </Pressable>
         )}
       </View>
+
+      <ConsentModal
+        visible={showConsentModal}
+        onClose={() => setShowConsentModal(false)}
+        onConfirmAccept={handleFinish}
+        mode="onboarding"
+      />
     </SafeAreaView>
   );
 }
@@ -1324,5 +1415,65 @@ const styles = StyleSheet.create({
   skipTutorialText: {
     fontSize: 12,
     color: Colors.textTertiary,
+  },
+  consentCard: {
+    width: '100%',
+    backgroundColor: Colors.surfaceIvory,
+    borderRadius: 16,
+    padding: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.borderGold,
+    marginTop: Spacing.md,
+    gap: 10,
+  },
+  consentHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  consentTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  consentTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
+  consentLink: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: Colors.primaryDark,
+    textDecorationLine: 'underline',
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  consentLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  consentSub: {
+    fontSize: 10.5,
+    color: Colors.textMuted,
+    lineHeight: 14,
+    marginTop: 1,
+  },
+  termsCheckRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
+  },
+  termsCheckText: {
+    flex: 1,
+    fontSize: 11,
+    color: Colors.textMuted,
   },
 });

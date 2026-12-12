@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Delete Account &amp; Data — Japam Sadhana Companion</title>
+    <meta
+      name="description"
+      content="Request permanent deletion of your Japam account, Google link, and cloud Japa backup."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a class="brand" href="./index.html">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3C10.1 6.2 9.4 9.2 12 13.5C14.6 9.2 13.9 6.2 12 3Z" fill="#DF6B16" />
+            <path d="M6.2 6.8C6.6 10.1 8.4 12.6 11.4 14.3C9.9 10.9 8.4 8.3 6.2 6.8Z" fill="#D49F3B" />
+            <path d="M17.8 6.8C15.6 8.3 14.1 10.9 12.6 14.3C15.6 12.6 17.4 10.1 17.8 6.8Z" fill="#D49F3B" />
+            <path d="M3.2 12.5C5.2 15.2 8.2 16.5 11.5 16.4C8.9 14.6 6.2 13.2 3.2 12.5Z" fill="#A64A08" />
+            <path d="M20.8 12.5C17.8 13.2 15.1 14.6 12.5 16.4C15.8 16.5 18.8 15.2 20.8 12.5Z" fill="#A64A08" />
+            <path d="M5 18.5C9.5 19.8 14.5 19.8 19 18.5" stroke="#8C4007" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <span>Japam</span>
+        </a>
+
+        <button
+          id="menuToggle"
+          class="menu-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primaryNav"
+        >
+          Menu &#9776;
+        </button>
+
+        <nav id="primaryNav" class="nav-links" aria-label="Primary Navigation">
+          <a href="./index.html">Home</a>
+          <a href="./privacy.html">Privacy Policy</a>
+          <a class="active" href="./delete-account.html">Delete Account</a>
+          <a href="./terms.html">Terms</a>
+          <a href="./support.html">Support</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <article class="doc-card">
+        <h1>Account &amp; Data Deletion</h1>
+        <p class="doc-meta">Applies to Japam — Sacred Digital Mala &amp; Sadhana Companion</p>
+
+        <p>
+          You have complete control over your Sadhana data. You can delete your account and all
+          associated cloud and local data either instantly inside the mobile app or by submitting a
+          deletion request below if you have already uninstalled the app.
+        </p>
+
+        <section class="doc-section">
+          <h2>Option 1: Instant Deletion Inside the Japam App (Recommended)</h2>
+          <ol>
+            <li>Open the <strong>Japam</strong> app on your device.</li>
+            <li>Go to the <strong>Settings</strong> tab.</li>
+            <li>Scroll to <strong>Privacy &amp; Data Consent</strong>.</li>
+            <li>Tap <strong>Delete Account &amp; Data</strong> and confirm <strong>Delete Forever</strong>.</li>
+          </ol>
+          <div class="callout">
+            <strong>Timeline:</strong> Deletion happens <strong>immediately</strong>. Your Google-linked
+            cloud profile and Japa backup are erased from our servers right away, and all local
+            device counts are wiped.
+          </div>
+        </section>
+
+        <section class="doc-section">
+          <h2>Option 2: Request Deletion via Web (If App Is Uninstalled)</h2>
+          <p>
+            If you no longer have the app installed, fill out the fields below to generate a
+            verified deletion email from your Google Account address. Requests sent via email are
+            completed within <strong>7 days</strong>.
+          </p>
+
+          <form id="deleteForm" style="margin-top: 16px">
+            <div class="form-group">
+              <label for="emailInput">Google Account Email Used in Japam *</label>
+              <input
+                id="emailInput"
+                type="email"
+                required
+                placeholder="you@gmail.com"
+                autocomplete="email"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="sanctuaryIdInput">Sanctuary ID (Optional — e.g. 003)</label>
+              <input id="sanctuaryIdInput" type="text" placeholder="Optional" maxlength="32" />
+            </div>
+
+            <div class="form-group">
+              <label for="notesInput">Additional Notes (Optional)</label>
+              <textarea
+                id="notesInput"
+                rows="3"
+                placeholder="Please delete my Japam account and all cloud data."
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-danger">Request Account Deletion</button>
+            <p id="formStatus" class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="doc-section">
+          <h2>What Data Is Deleted vs. Retained</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Data Category</th>
+                  <th>Action Taken</th>
+                  <th>Retention</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-label="Data Category">Google Account Link (Email, Name, Photo, Sub, Sanctuary ID)</td>
+                  <td data-label="Action Taken">Permanently deleted from <code>users</code> collection</td>
+                  <td data-label="Retention">0 days after deletion</td>
+                </tr>
+                <tr>
+                  <td data-label="Data Category">Cloud Japa Counts, Streaks, Mantras &amp; Preferences</td>
+                  <td data-label="Action Taken">Permanently deleted from <code>sadhana_states</code></td>
+                  <td data-label="Retention">0 days after deletion</td>
+                </tr>
+                <tr>
+                  <td data-label="Data Category">Consent Audit Logs &amp; Store Interest Events</td>
+                  <td data-label="Action Taken">Permanently deleted from <code>consent_logs</code> and <code>interest_events</code></td>
+                  <td data-label="Retention">0 days after deletion</td>
+                </tr>
+                <tr>
+                  <td data-label="Data Category">Anonymous Crash Diagnostics (Sentry)</td>
+                  <td data-label="Action Taken">Contain no email/name; expire automatically under Sentry retention policy</td>
+                  <td data-label="Retention">Up to 30 days (anonymous)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>&copy; 2026 Japam Sadhana Companion.</span>
+        <div class="footer-links">
+          <a href="./index.html">Home</a>
+          <a href="./privacy.html">Privacy</a>
+          <a href="./terms.html">Terms</a>
+          <a href="./support.html">Support</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./nav.js" defer></script>
+    <script>
+      document.getElementById('deleteForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = document.getElementById('emailInput').value.trim();
+        var sanctuaryId = document.getElementById('sanctuaryIdInput').value.trim();
+        var notes = document.getElementById('notesInput').value.trim();
+        var status = document.getElementById('formStatus');
+
+        if (!email) {
+          status.textContent = 'Please enter the Google email address linked to your Japam account.';
+          return;
+        }
+
+        var subject = encodeURIComponent('Japam Account & Data Deletion Request');
+        var body = encodeURIComponent(
+          'Please permanently delete my Japam account and all associated MongoDB cloud data.\n\n' +
+            'Google Email: ' +
+            email +
+            '\n' +
+            'Sanctuary ID: ' +
+            (sanctuaryId || 'Not provided') +
+            '\n' +
+            'Notes: ' +
+            (notes || 'Delete all cloud data') +
+            '\n'
+        );
+
+        status.textContent =
+          'Opening your email app to send this request to support@japamapp.com...';
+        window.location.href = 'mailto:support@japamapp.com?subject=' + subject + '&body=' + body;
+      });
+    </script>
+  </body>
+</html>

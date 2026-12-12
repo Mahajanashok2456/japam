@@ -1,7 +1,7 @@
 import { Mantra, UserPreferences, UserSadhanaStats } from '../types';
 
-// The 3 Free Tier Built-in Mantras with zero counts for new users
-export const FREE_TIER_MANTRAS: Mantra[] = [
+// Built-in popular mantras unlocked for all devotees
+export const BUILT_IN_MANTRAS: Mantra[] = [
   {
     id: 'om-namah-shivaya',
     title: 'Om Namah Shivaya',
@@ -19,6 +19,42 @@ export const FREE_TIER_MANTRAS: Mantra[] = [
     isFavorite: true,
     isActiveDaily: true,
     meaning: 'I bow to the Auspicious One, the innermost divine consciousness within all existence.',
+  },
+  {
+    id: 'krishna-vasudeva',
+    title: 'Om Namo Bhagavate Vasudevaya',
+    transliteration: 'Oṃ Namo Bhagavate Vāsudevāya',
+    scriptText: {
+      en: 'Om Namo Bhagavate Vasudevaya',
+      hi: 'ॐ नमो भगवते वासुदेवाय',
+      te: 'ఓం నమో భగవతే వాసుదేవాయ',
+    },
+    category: 'bhakti',
+    tagLabel: 'Krishna Vasudeva',
+    totalChanted: 0,
+    goal: 0,
+    roundsPerSession: 3,
+    isFavorite: false,
+    isActiveDaily: false,
+    meaning: 'I bow to Lord Vasudeva (Sri Krishna), the supreme indwelling consciousness in all beings.',
+  },
+  {
+    id: 'hare-krishna',
+    title: 'Hare Krishna Maha Mantra',
+    transliteration: 'Hare Kṛṣṇa Hare Kṛṣṇa Kṛṣṇa Kṛṣṇa Hare Hare',
+    scriptText: {
+      en: 'Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare',
+      hi: 'हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे, हरे राम हरे राम राम राम हरे हरे',
+      te: 'హరే కృష్ణ హరే కృష్ణ కృష్ణ కృష్ణ హరే హరే, హరే రామ హరే రామ రామ రామ హరే హరే',
+    },
+    category: 'bhakti',
+    tagLabel: 'Maha Mantra',
+    totalChanted: 0,
+    goal: 0,
+    roundsPerSession: 4,
+    isFavorite: false,
+    isActiveDaily: false,
+    meaning: 'O Divine Energy of the Lord, O all-attractive Supreme Lord, please engage me in Your loving service.',
   },
   {
     id: 'gayatri-mantra',
@@ -45,7 +81,7 @@ export const FREE_TIER_MANTRAS: Mantra[] = [
     scriptText: {
       en: 'Om Tryambakam Yajamahe Sugandhim Pushtivardhanam Urvarukamiva Bandhanan Mrityor Mukshiya Mamritat',
       hi: 'ॐ त्र्यम्बकं यजामहे सुगन्धिं पुष्टिवर्धनम् उर्वारुकमिव बन्धनान् मृत्योर्मुक्षीय मामृतात्',
-      te: 'ఓం త్ర్యంబకం యజామహే సుగంధిం పుష్టివర్ధనం ఉర్వారుకమివ బంధనాన్ మృత్యోర్ముక్షీయ మామృతాత్',
+      te: 'ఓం త్ర్యంబకం యజామహే సుగంధిం పుష్టివర్ధనం ఉర్వారుకమివ బంధనాన్ మృత్యोర్ముక్షీయ మామృతాత్',
     },
     category: 'healing',
     tagLabel: 'Healing & Protection',
@@ -55,28 +91,6 @@ export const FREE_TIER_MANTRAS: Mantra[] = [
     isFavorite: false,
     isActiveDaily: false,
     meaning: 'We worship the Three-Eyed Lord who is fragrant and nourishes all beings. May He liberate us from death and bondages unto immortality.',
-  },
-];
-
-// Additional Catalog Mantras available to add or unlocked with Japam Divine
-export const ADDITIONAL_CATALOG_MANTRAS: Mantra[] = [
-  {
-    id: 'hare-krishna',
-    title: 'Hare Krishna Maha Mantra',
-    transliteration: 'Hare Kṛṣṇa Hare Kṛṣṇa Kṛṣṇa Kṛṣṇa Hare Hare',
-    scriptText: {
-      en: 'Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare',
-      hi: 'हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे, हरे राम हरे राम राम राम हरे हरे',
-      te: 'హరే కృష్ణ హరే కృష్ణ కృష్ణ కృష్ణ హరే హరే, హరే రామ హరే రామ రామ రామ హరే హరే',
-    },
-    category: 'bhakti',
-    tagLabel: 'Bhakti Yoga',
-    totalChanted: 0,
-    goal: 0,
-    roundsPerSession: 4,
-    isFavorite: false,
-    isActiveDaily: false,
-    meaning: 'O Divine Energy of the Lord, O all-attractive Supreme Lord, please engage me in Your transcendental loving service.',
   },
   {
     id: 'ganesha-moola',
@@ -98,7 +112,14 @@ export const ADDITIONAL_CATALOG_MANTRAS: Mantra[] = [
   },
 ];
 
+export const FREE_TIER_MANTRAS = BUILT_IN_MANTRAS;
+
+export const ADDITIONAL_CATALOG_MANTRAS: Mantra[] = [];
+
 export const INITIAL_PREFERENCES: UserPreferences = {
+  userId: '',
+  authProvider: 'guest',
+  hasChosenAccountMode: false,
   language: 'en',
   atmosphere: 'dawn',
   malaSize: 108,
@@ -107,7 +128,14 @@ export const INITIAL_PREFERENCES: UserPreferences = {
   soundEnabled: true, // v1: Bell only
   tactilePulseEnabled: true,
   hasCompletedOnboarding: false,
+  hasCompletedAppTour: false,
   isPremium: false,
+  consent: {
+    acceptedTermsAndPrivacy: false,
+    cloudSyncConsent: false,
+    personalizationInterestConsent: false,
+    policyVersion: '1.0',
+  },
 };
 
 // Clean initial stats for new users: zero counts, zero streak, no active goal

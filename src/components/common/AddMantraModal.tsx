@@ -10,29 +10,45 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography, Radii } from '../../constants/theme';
+import { useSadhana } from '../../context/SadhanaContext';
 import { Mantra } from '../../types';
 
 interface AddMantraModalProps {
   visible: boolean;
   onClose: () => void;
   onAddMantra: (mantra: Mantra) => void;
-  onOpenPaywall?: () => void;
 }
+
+const ROUND_PRESETS = [1, 3, 5, 11] as const;
 
 export const AddMantraModal: React.FC<AddMantraModalProps> = ({
   visible,
   onClose,
   onAddMantra,
 }) => {
+  const { isDarkTheme } = useSadhana();
   const [title, setTitle] = useState('');
   const [sanskritText, setSanskritText] = useState('');
   const [teluguText, setTeluguText] = useState('');
+  const [roundsInput, setRoundsInput] = useState('5');
   const [goal, setGoal] = useState<number>(10000);
   const [category, setCategory] = useState<Mantra['category']>('sankalpa');
   const [meaning, setMeaning] = useState('');
 
+  const cardBg = isDarkTheme ? Colors.eyesClosedCard : Colors.surfaceIvory;
+  const warmBg = isDarkTheme ? Colors.eyesClosedSurface : Colors.surfaceWarm;
+  const textMain = isDarkTheme ? Colors.eyesClosedText : Colors.textSecondary;
+  const textBody = isDarkTheme ? Colors.eyesClosedText : Colors.textPrimary;
+  const textMuted = isDarkTheme ? Colors.eyesClosedTextMuted : Colors.textMuted;
+  const textDim = isDarkTheme ? Colors.eyesClosedTextMuted : Colors.textTertiary;
+  const borderCol = isDarkTheme ? Colors.eyesClosedBorder : 'rgba(222, 193, 177, 0.6)';
+
   const handleSubmit = () => {
     if (!title.trim()) return;
+    const parsedRounds = Math.max(
+      1,
+      Math.min(1008, parseInt(roundsInput.replace(/[^0-9]/g, ''), 10) || 5)
+    );
 
     const newMantra: Mantra = {
       id: `custom-${Date.now()}`,
@@ -44,11 +60,12 @@ export const AddMantraModal: React.FC<AddMantraModalProps> = ({
         te: teluguText.trim() || sanskritText.trim() || title.trim(),
       },
       category,
-      tagLabel: category === 'sankalpa' ? 'Personal Sankalpa' : 'Family Ishta-Devata',
+      tagLabel: category === 'sankalpa' ? 'Personal Sankalpa' : 'Custom Mantra',
       totalChanted: 0,
       goal: goal || 10000,
-      roundsPerSession: 5,
+      roundsPerSession: parsedRounds,
       isFavorite: true,
+      isCustom: true,
       meaning: meaning.trim(),
     };
 
@@ -56,6 +73,7 @@ export const AddMantraModal: React.FC<AddMantraModalProps> = ({
     setTitle('');
     setSanskritText('');
     setTeluguText('');
+    setRoundsInput('5');
     setMeaning('');
     onClose();
   };
@@ -68,30 +86,33 @@ export const AddMantraModal: React.FC<AddMantraModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
+        <View style={[styles.modalCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <MaterialCommunityIcons name="fire" size={22} color={Colors.primary} />
-              <Text style={styles.headerTitle}>Add Sacred Mantra</Text>
+              <Text style={[styles.headerTitle, { color: textMain }]}>Add Custom Mantra</Text>
             </View>
             <Pressable
               onPress={onClose}
               style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
               hitSlop={8}
             >
-              <Ionicons name="close" size={20} color={Colors.textMuted} />
+              <Ionicons name="close" size={20} color={textMuted} />
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={styles.formContent}>
+          <ScrollView contentContainerStyle={styles.formContent} showsVerticalScrollIndicator={false}>
             {/* Title Input */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Mantra Title *</Text>
+              <Text style={[styles.label, { color: textMuted }]}>Mantra Title *</Text>
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  { backgroundColor: warmBg, borderColor: borderCol, color: textBody },
+                ]}
                 placeholder="e.g. Om Gam Ganapataye Namaha"
-                placeholderTextColor={Colors.textTertiary}
+                placeholderTextColor={textDim}
                 value={title}
                 onChangeText={setTitle}
               />
@@ -99,11 +120,16 @@ export const AddMantraModal: React.FC<AddMantraModalProps> = ({
 
             {/* Devanagari Sanskrit Input */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Sanskrit / Devanagari Script</Text>
+              <Text style={[styles.label, { color: textMuted }]}>
+                Hindi / Sanskrit Script (Optional)
+              </Text>
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  { backgroundColor: warmBg, borderColor: borderCol, color: textBody },
+                ]}
                 placeholder="e.g. ॐ गं गणपतये नमः"
-                placeholderTextColor={Colors.textTertiary}
+                placeholderTextColor={textDim}
                 value={sanskritText}
                 onChangeText={setSanskritText}
               />
@@ -111,19 +137,65 @@ export const AddMantraModal: React.FC<AddMantraModalProps> = ({
 
             {/* Telugu Script Input */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Telugu Script (Optional)</Text>
+              <Text style={[styles.label, { color: textMuted }]}>Telugu Script (Optional)</Text>
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  { backgroundColor: warmBg, borderColor: borderCol, color: textBody },
+                ]}
                 placeholder="e.g. ఓం గం గణపతయే నమః"
-                placeholderTextColor={Colors.textTertiary}
+                placeholderTextColor={textDim}
                 value={teluguText}
                 onChangeText={setTeluguText}
               />
             </View>
 
+            {/* Number of Rounds per Session */}
+            <View style={styles.inputGroup}>
+              <Text style={[styles.label, { color: textMuted }]}>Rounds Per Session</Text>
+              <View style={styles.roundsRow}>
+                {ROUND_PRESETS.map((val) => {
+                  const isSelected = roundsInput === String(val);
+                  return (
+                    <Pressable
+                      key={val}
+                      onPress={() => setRoundsInput(String(val))}
+                      style={[
+                        styles.goalPill,
+                        { backgroundColor: warmBg, borderColor: borderCol },
+                        isSelected && styles.goalPillSelected,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.goalPillText,
+                          { color: textMuted },
+                          isSelected && styles.goalPillTextSelected,
+                        ]}
+                      >
+                        {val}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+                <TextInput
+                  value={roundsInput}
+                  onChangeText={(txt) => setRoundsInput(txt.replace(/[^0-9]/g, ''))}
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  placeholder="Custom"
+                  placeholderTextColor={textDim}
+                  style={[
+                    styles.roundsCustomInput,
+                    { backgroundColor: warmBg, borderColor: borderCol, color: textBody },
+                  ]}
+                />
+              </View>
+            </View>
+
             {/* Sankalpa Goal Selection */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Sankalpa Chant Goal</Text>
+              <Text style={[styles.label, { color: textMuted }]}>Sankalpa Chant Goal</Text>
               <View style={styles.goalRow}>
                 {[1008, 10000, 50000, 100000].map((val) => {
                   const isSelected = goal === val;
@@ -139,11 +211,16 @@ export const AddMantraModal: React.FC<AddMantraModalProps> = ({
                     <Pressable
                       key={val}
                       onPress={() => setGoal(val)}
-                      style={[styles.goalPill, isSelected && styles.goalPillSelected]}
+                      style={[
+                        styles.goalPill,
+                        { backgroundColor: warmBg, borderColor: borderCol },
+                        isSelected && styles.goalPillSelected,
+                      ]}
                     >
                       <Text
                         style={[
                           styles.goalPillText,
+                          { color: textMuted },
                           isSelected && styles.goalPillTextSelected,
                         ]}
                       >
@@ -157,18 +234,20 @@ export const AddMantraModal: React.FC<AddMantraModalProps> = ({
 
             {/* Category Selection */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Category</Text>
+              <Text style={[styles.label, { color: textMuted }]}>Category</Text>
               <View style={styles.catRow}>
                 <Pressable
                   onPress={() => setCategory('sankalpa')}
                   style={[
                     styles.catBtn,
+                    { backgroundColor: warmBg, borderColor: borderCol },
                     category === 'sankalpa' && styles.catBtnSelected,
                   ]}
                 >
                   <Text
                     style={[
                       styles.catBtnText,
+                      { color: textMuted },
                       category === 'sankalpa' && styles.catBtnTextSelected,
                     ]}
                   >
@@ -179,12 +258,14 @@ export const AddMantraModal: React.FC<AddMantraModalProps> = ({
                   onPress={() => setCategory('bhakti')}
                   style={[
                     styles.catBtn,
+                    { backgroundColor: warmBg, borderColor: borderCol },
                     category === 'bhakti' && styles.catBtnSelected,
                   ]}
                 >
                   <Text
                     style={[
                       styles.catBtnText,
+                      { color: textMuted },
                       category === 'bhakti' && styles.catBtnTextSelected,
                     ]}
                   >
@@ -204,7 +285,7 @@ export const AddMantraModal: React.FC<AddMantraModalProps> = ({
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.submitBtnText}>Consecrate Mantra</Text>
+              <Text style={styles.submitBtnText}>Add & Start Chanting</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -224,11 +305,10 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: Colors.surfaceIvory,
+    maxHeight: '90%',
     borderRadius: Radii.xxl,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: Colors.border,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.2,
@@ -252,7 +332,6 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontPlayfair,
     fontSize: 18,
     fontWeight: '600',
-    color: Colors.textSecondary,
   },
   closeBtn: {
     width: 28,
@@ -272,18 +351,29 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: Typography.fontSansSemiBold,
     fontSize: 12,
-    color: Colors.textMuted,
   },
   input: {
-    backgroundColor: Colors.surfaceWarm,
     borderRadius: Radii.md,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.6)',
     paddingHorizontal: Spacing.md,
     paddingVertical: 8,
     fontFamily: Typography.fontSans,
     fontSize: 13,
-    color: Colors.textPrimary,
+  },
+  roundsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+  },
+  roundsCustomInput: {
+    width: 64,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    fontFamily: Typography.fontSansSemiBold,
+    fontSize: 12,
+    textAlign: 'center',
   },
   goalRow: {
     flexDirection: 'row',
@@ -293,9 +383,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 7,
     borderRadius: Radii.md,
-    backgroundColor: Colors.surfaceWarm,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.5)',
     alignItems: 'center',
   },
   goalPillSelected: {
@@ -305,7 +393,6 @@ const styles = StyleSheet.create({
   goalPillText: {
     fontFamily: Typography.fontSansSemiBold,
     fontSize: 11,
-    color: Colors.textMuted,
   },
   goalPillTextSelected: {
     color: '#FFFFFF',
@@ -319,9 +406,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: Radii.md,
-    backgroundColor: Colors.surfaceWarm,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.5)',
     alignItems: 'center',
   },
   catBtnSelected: {
@@ -331,7 +416,6 @@ const styles = StyleSheet.create({
   catBtnText: {
     fontFamily: Typography.fontSans,
     fontSize: 11,
-    color: Colors.textMuted,
   },
   catBtnTextSelected: {
     color: Colors.primaryDark,

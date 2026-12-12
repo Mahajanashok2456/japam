@@ -31,7 +31,15 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.local
 .env*.local
+*.env
+!*.env.example
+!.env.example
+!backend/.env.example
+backend/.env
+backend/node_modules/
 
 # typescript
 *.tsbuildinfo
@@ -42,4 +50,4 @@ example
 /ios
 /android
 reference/
-reference/
+.idea/

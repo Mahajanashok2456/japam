@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — Japam Sadhana Companion</title>
+    <meta name="description" content="Privacy Policy for Japam — Sacred Digital Mala & Sadhana Companion." />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a class="brand" href="./index.html">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3C10.1 6.2 9.4 9.2 12 13.5C14.6 9.2 13.9 6.2 12 3Z" fill="#DF6B16" />
+            <path d="M6.2 6.8C6.6 10.1 8.4 12.6 11.4 14.3C9.9 10.9 8.4 8.3 6.2 6.8Z" fill="#D49F3B" />
+            <path d="M17.8 6.8C15.6 8.3 14.1 10.9 12.6 14.3C15.6 12.6 17.4 10.1 17.8 6.8Z" fill="#D49F3B" />
+            <path d="M3.2 12.5C5.2 15.2 8.2 16.5 11.5 16.4C8.9 14.6 6.2 13.2 3.2 12.5Z" fill="#A64A08" />
+            <path d="M20.8 12.5C17.8 13.2 15.1 14.6 12.5 16.4C15.8 16.5 18.8 15.2 20.8 12.5Z" fill="#A64A08" />
+            <path d="M5 18.5C9.5 19.8 14.5 19.8 19 18.5" stroke="#8C4007" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <span>Japam</span>
+        </a>
+
+        <button
+          id="menuToggle"
+          class="menu-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primaryNav"
+        >
+          Menu &#9776;
+        </button>
+
+        <nav id="primaryNav" class="nav-links" aria-label="Primary Navigation">
+          <a href="./index.html">Home</a>
+          <a class="active" href="./privacy.html">Privacy Policy</a>
+          <a href="./delete-account.html">Delete Account</a>
+          <a href="./terms.html">Terms</a>
+          <a href="./support.html">Support</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <article class="doc-card">
+        <h1>Privacy Policy</h1>
+        <p class="doc-meta">Effective Date: December 12, 2026 &bull; Policy Version 1.0</p>
+
+        <p>
+          Japam (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;the App&rdquo;) is built as a calm,
+          ad-free spiritual companion for mantra chanting. We respect your privacy and collect only
+          the minimum data required to provide the features you choose to use.
+        </p>
+
+        <section class="doc-section">
+          <h2>1. Data Stored Locally on Your Device (Guest &amp; Offline Mode)</h2>
+          <p>
+            You can use Japam without creating an account. When you use Guest Mode, all data remains
+            on your device in local storage:
+          </p>
+          <ul>
+            <li>Bead counts, completed rounds, daily streaks, and weekly summaries</li>
+            <li>Selected mantras, custom mantras, mala bead size, sound, vibration, and language settings</li>
+            <li>Daily Sadhana reminder schedule (processed locally on your phone; never uploaded)</li>
+          </ul>
+        </section>
+
+        <section class="doc-section">
+          <h2>2. Optional Google Sign-In &amp; Cloud Sync</h2>
+          <p>
+            If you choose to sign in with Google and enable <strong>MongoDB Cloud Backup Consent</strong>,
+            we collect and store the following data on our secure servers to sync your practice across
+            sessions and devices:
+          </p>
+          <ul>
+            <li><strong>Account Info:</strong> Google user identifier (<code>sub</code>), email address, display name, and profile photo URL</li>
+            <li><strong>Sanctuary ID:</strong> A short unique identifier assigned to your profile</li>
+            <li><strong>Sadhana Progress:</strong> Your Japa counts, streaks, active session progress, mantras, and preferences</li>
+            <li><strong>Consent Audit Log:</strong> Timestamps of your privacy and consent choices</li>
+          </ul>
+          <p>
+            Your authentication token is encrypted on your device using Android Keystore / iOS
+            Keychain (<code>expo-secure-store</code>). You can disable Cloud Sync or sign out to
+            Guest Mode at any time in <strong>Settings</strong>.
+          </p>
+        </section>
+
+        <section class="doc-section">
+          <h2>3. Optional Future Store Personalization</h2>
+          <p>
+            Japam includes an optional, strictly opt-in toggle for <strong>Future Store Personalization</strong>
+            (disabled by default). Only if you turn this on will product-interest events (such as
+            categories of spiritual items you view) be stored under your Sanctuary ID. Stored interest
+            events automatically expire after 180 days.
+          </p>
+        </section>
+
+        <section class="doc-section">
+          <h2>4. Crash Reporting &amp; Stability (Sentry)</h2>
+          <p>
+            To fix bugs and prevent crashes, Japam uses Sentry crash reporting. Before any crash report
+            leaves your device, we strip personal details (email addresses, authorization headers, and
+            cookies) and only attach your anonymous Sanctuary ID and technical stack trace.
+          </p>
+        </section>
+
+        <section class="doc-section">
+          <h2>5. What We Never Do</h2>
+          <ul>
+            <li>We do <strong>not</strong> show third-party advertisements.</li>
+            <li>We do <strong>not</strong> sell or rent your personal data or devotional history to anyone.</li>
+            <li>We do <strong>not</strong> access your contacts, location, camera, or microphone.</li>
+          </ul>
+        </section>
+
+        <section class="doc-section">
+          <h2>6. Data Retention &amp; Deletion</h2>
+          <p>
+            You may permanently delete your account, Google profile link, cloud backup, and local
+            device data at any time inside the app under
+            <strong>Settings &rarr; Privacy &amp; Data Consent &rarr; Delete Account &amp; Data</strong>,
+            or by visiting our <a href="./delete-account.html">Account &amp; Data Deletion page</a>.
+          </p>
+        </section>
+
+        <section class="doc-section">
+          <h2>7. Children&rsquo;s Privacy</h2>
+          <p>
+            Japam is suitable for general audiences and does not knowingly collect personal
+            information from children under 13 (or the applicable age of digital consent in your
+            jurisdiction) without parental consent.
+          </p>
+        </section>
+
+        <section class="doc-section">
+          <h2>8. Contact Us</h2>
+          <p>
+            If you have questions about this Privacy Policy or your data, contact us at:
+            <a href="mailto:support@japamapp.com">support@japamapp.com</a>
+          </p>
+        </section>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>&copy; 2026 Japam Sadhana Companion.</span>
+        <div class="footer-links">
+          <a href="./index.html">Home</a>
+          <a href="./delete-account.html">Delete Data</a>
+          <a href="./terms.html">Terms</a>
+          <a href="./support.html">Support</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./nav.js" defer></script>
+  </body>
+</html>

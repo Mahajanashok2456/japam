@@ -1,18 +1,20 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
   Circle,
   Defs,
-  LinearGradient,
+  Ellipse,
+  G,
+  LinearGradient as SvgLinearGradient,
+  Path,
   RadialGradient,
   Stop,
-  G,
-  Path,
-  Rect,
-  Ellipse,
-  Line,
 } from 'react-native-svg';
-import { Colors, Typography, Spacing } from '../../constants/theme';
+import { useTranslation } from 'react-i18next';
+import { Colors, Gradients, Spacing, Typography } from '../../constants/theme';
+import { SacredLotusCrown } from './SacredLotusCrown';
+import { SacredLotusMandala } from './SacredLotusMandala';
 
 interface MalaLoopProps {
   currentBead: number;
@@ -24,35 +26,8 @@ interface MalaLoopProps {
   isEyesClosed?: boolean;
   size?: number;
   onTap: () => void;
+  onPressRounds?: () => void;
 }
-
-// Exact 24 bead coordinates from Stitch Japam Counter Screen (based on 320x320 viewport)
-const STITCH_BEAD_COORDS = [
-  { cx: 160.0, cy: 24.0 },
-  { cx: 194.2, cy: 28.4 },
-  { cx: 226.3, cy: 41.3 },
-  { cx: 254.2, cy: 62.0 },
-  { cx: 276.0, cy: 89.4 },
-  { cx: 289.9, cy: 121.9 },
-  { cx: 294.9, cy: 157.0 },
-  { cx: 290.7, cy: 192.2 },
-  { cx: 277.6, cy: 225.0 },
-  { cx: 256.4, cy: 253.0 },
-  { cx: 228.9, cy: 274.5 },
-  { cx: 197.0, cy: 288.3 },
-  { cx: 162.8, cy: 293.9 },
-  { cx: 128.0, cy: 290.4 },
-  { cx: 95.3, cy: 278.4 },
-  { cx: 66.8, cy: 258.1 },
-  { cx: 44.5, cy: 231.0 },
-  { cx: 30.0, cy: 198.8 },
-  { cx: 24.1, cy: 163.6 },
-  { cx: 27.2, cy: 128.4 },
-  { cx: 39.2, cy: 95.3 },
-  { cx: 59.8, cy: 66.9 },
-  { cx: 87.6, cy: 45.2 },
-  { cx: 120.9, cy: 31.2 },
-];
 
 export const MalaLoop: React.FC<MalaLoopProps> = ({
   currentBead,
@@ -62,181 +37,359 @@ export const MalaLoop: React.FC<MalaLoopProps> = ({
   scriptText,
   scriptFont,
   isEyesClosed = false,
-  size = 320,
+  size = 340,
   onTap,
+  onPressRounds,
 }) => {
-  const innerDiskDiameter = size * 0.69; // ~220px on 320px
-  const scale = size / 320;
-  const activeBeadsCount = Math.min(24, Math.floor((currentBead / totalBeads) * 24));
+  const { t } = useTranslation();
+
+  // ViewBox gives generous headroom above the ring for the sculpted Lotus Flower Crown
+  const vbWidth = 360;
+  const vbHeight = 396;
+  const vbCenterX = 180;
+  const vbCenterY = 216;
+  const loopRadius = 138;
+  const guruBeadY = vbCenterY - loopRadius; // 78
+  const count = totalBeads > 0 ? totalBeads : 108;
+
+  const beads = useMemo(() => {
+    const angularGap = 0.25; // clean cradle gap for the Guru/Meru bead at 12 o'clock
+    const startAngle = -Math.PI / 2 + angularGap / 2;
+    const endAngle = Math.PI * 1.5 - angularGap / 2;
+    const step = (endAngle - startAngle) / Math.max(1, count - 1);
+    const quarterStep = Math.round(count / 4);
+
+    return Array.from({ length: count }).map((_, index) => {
+      const angle = startAngle + index * step;
+      const bx = vbCenterX + loopRadius * Math.cos(angle);
+      const by = vbCenterY + loopRadius * Math.sin(angle);
+      const beadNumber = index + 1;
+      const isCompleted = beadNumber <= currentBead;
+      const isLead = beadNumber === currentBead;
+      const isQuarterMarker =
+        count >= 28 &&
+        quarterStep > 0 &&
+        (beadNumber === quarterStep ||
+          beadNumber === quarterStep * 2 ||
+          beadNumber === quarterStep * 3);
+
+      return {
+        index,
+        beadNumber,
+        bx,
+        by,
+        angle,
+        isCompleted,
+        isLead,
+        isQuarterMarker,
+      };
+    });
+  }, [count, currentBead]);
+
+  const svgHeight = (size * vbHeight) / vbWidth;
+  const centerYOffset = (vbCenterY / vbHeight) * svgHeight;
+  const innerDiskDiameter = size * 0.595;
+  const mandalaSize = size * 1.28;
 
   return (
-    <View style={[styles.container, { width: size, height: size }]}>
-      {/* Background Multi-layered Sacred Warm Ambient Lighting */}
+    <View style={[styles.container, { width: size, height: svgHeight }]}>
+      {/* Radiant Multi-Petal Sacred Lotus Mandala Behind the Mala */}
       <View
-        style={[
-          styles.ambientHalo,
-          {
-            width: size * 1.15,
-            height: size * 1.15,
-            borderRadius: (size * 1.15) / 2,
-          },
-          isEyesClosed && styles.ambientHaloDark,
-        ]}
-      />
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: centerYOffset - mandalaSize / 2,
+          left: (size - mandalaSize) / 2,
+          width: mandalaSize,
+          height: mandalaSize,
+        }}
+      >
+        <SacredLotusMandala size={mandalaSize} isDark={isEyesClosed} />
+      </View>
 
-      {/* SVG Mala Ring with Beads & Sacred Geometry matching Stitch */}
+      {/* SVG 108-Bead Rudraksha Mala & Sculpted Lotus Blossom Crown */}
       <Svg
         width={size}
-        height={size}
-        viewBox="0 0 320 320"
+        height={svgHeight}
+        viewBox={`0 0 ${vbWidth} ${vbHeight}`}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       >
         <Defs>
-          <LinearGradient id="sutraCordGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#D99636" />
-            <Stop offset="50%" stopColor="#AA621A" />
-            <Stop offset="100%" stopColor="#6B3808" />
-          </LinearGradient>
-
-          <RadialGradient id="beadActive3D" cx="36%" cy="32%" rx="68%" ry="68%">
-            <Stop offset="0%" stopColor="#FFF6E5" />
-            <Stop offset="22%" stopColor="#FFB74D" />
-            <Stop offset="65%" stopColor="#BD4D00" />
-            <Stop offset="90%" stopColor="#782900" />
-            <Stop offset="100%" stopColor="#421200" />
+          {/* Warm ambient halo behind Mala */}
+          <RadialGradient id="malaWarmHalo" cx="50%" cy="50%" r="50%">
+            <Stop
+              offset="0%"
+              stopColor={isEyesClosed ? '#E89B3C' : '#FFFDF8'}
+              stopOpacity={isEyesClosed ? 0.1 : 0.7}
+            />
+            <Stop
+              offset="72%"
+              stopColor={isEyesClosed ? '#6E3B10' : '#F4DFC0'}
+              stopOpacity={isEyesClosed ? 0.06 : 0.28}
+            />
+            <Stop offset="100%" stopColor="#FFF8EE" stopOpacity={0} />
           </RadialGradient>
 
-          <RadialGradient id="beadPending3D" cx="35%" cy="30%" rx="70%" ry="70%">
-            <Stop offset="0%" stopColor="#FFF0D6" />
-            <Stop offset="25%" stopColor="#D6A974" />
-            <Stop offset="65%" stopColor="#96663E" />
-            <Stop offset="92%" stopColor="#613D21" />
-            <Stop offset="100%" stopColor="#3A2110" />
+          {/* Silk Sutra Cord */}
+          <SvgLinearGradient id="sutraCord" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#C97629" />
+            <Stop offset="50%" stopColor="#8B3A14" />
+            <Stop offset="100%" stopColor="#5D220A" />
+          </SvgLinearGradient>
+
+          {/* Pending Natural 5-Mukhi Rudraksha Wood Bead */}
+          <RadialGradient id="rudrakshaNatural" cx="34%" cy="30%" rx="70%" ry="70%">
+            <Stop offset="0%" stopColor="#D7A778" />
+            <Stop offset="26%" stopColor="#9C6034" />
+            <Stop offset="66%" stopColor="#653517" />
+            <Stop offset="92%" stopColor="#3B1B09" />
+            <Stop offset="100%" stopColor="#261004" />
           </RadialGradient>
 
-          <RadialGradient id="guruBead3D" cx="32%" cy="28%" rx="72%" ry="72%">
-            <Stop offset="0%" stopColor="#FFFDF5" />
-            <Stop offset="20%" stopColor="#FFE082" />
-            <Stop offset="55%" stopColor="#D48B17" />
-            <Stop offset="85%" stopColor="#8C4F00" />
-            <Stop offset="100%" stopColor="#4E2800" />
+          {/* Chanted / Consecrated Radiant Saffron-Amber Bead */}
+          <RadialGradient id="rudrakshaChanted" cx="32%" cy="28%" rx="72%" ry="72%">
+            <Stop offset="0%" stopColor="#FFF3D6" />
+            <Stop offset="22%" stopColor="#F5A13B" />
+            <Stop offset="58%" stopColor="#D45B12" />
+            <Stop offset="88%" stopColor="#852D04" />
+            <Stop offset="100%" stopColor="#4A1501" />
           </RadialGradient>
 
-          <RadialGradient id="binduCapGrad" cx="35%" cy="35%" rx="65%" ry="65%">
-            <Stop offset="0%" stopColor="#FFE082" />
-            <Stop offset="70%" stopColor="#C87D17" />
-            <Stop offset="100%" stopColor="#5D3300" />
+          {/* Active Lead Bead with Golden Glow */}
+          <RadialGradient id="rudrakshaLead" cx="30%" cy="28%" rx="74%" ry="74%">
+            <Stop offset="0%" stopColor="#FFFFFF" />
+            <Stop offset="20%" stopColor="#FFE08C" />
+            <Stop offset="52%" stopColor="#F08319" />
+            <Stop offset="85%" stopColor="#B03E06" />
+            <Stop offset="100%" stopColor="#5C1B00" />
+          </RadialGradient>
+
+          {/* Antique Brass Quarter Spacer Bead (27 / 54 / 81) */}
+          <RadialGradient id="brassMarker" cx="32%" cy="28%" rx="72%" ry="72%">
+            <Stop offset="0%" stopColor="#FFF8D8" />
+            <Stop offset="30%" stopColor="#ECC064" />
+            <Stop offset="75%" stopColor="#A97416" />
+            <Stop offset="100%" stopColor="#5C3B04" />
           </RadialGradient>
         </Defs>
 
-        {/* Sutra Cord Base and Braided Texture */}
-        <Circle cx={160} cy={160} r={136} fill="none" stroke="#F3DEC4" strokeWidth={1} opacity={0.4} />
+        {/* Soft halo behind the Mala */}
+        <Circle cx={vbCenterX} cy={vbCenterY} r={172} fill="url(#malaWarmHalo)" />
+
+        {/* Subtle physical cord shadow on ivory */}
         <Circle
-          cx={160}
-          cy={160}
-          r={136}
+          cx={vbCenterX}
+          cy={vbCenterY + 1.5}
+          r={loopRadius}
           fill="none"
-          stroke="url(#sutraCordGrad)"
-          strokeWidth={3}
-          strokeLinecap="round"
-          strokeDasharray="3.5 1.5"
+          stroke="#2E1104"
+          strokeOpacity={isEyesClosed ? 0.4 : 0.1}
+          strokeWidth={3.2}
         />
 
-        {/* 24 Realistic 3D Beads around perimeter */}
-        <G id="malaBeadsReal">
-          {STITCH_BEAD_COORDS.map((coord, i) => {
-            const isActive = i <= activeBeadsCount;
-            const isCurrentLead = i === activeBeadsCount;
+        {/* Braided Silk Sutra Cord */}
+        <Circle
+          cx={vbCenterX}
+          cy={vbCenterY}
+          r={loopRadius}
+          fill="none"
+          stroke="url(#sutraCord)"
+          strokeWidth={2.4}
+        />
 
-            if (isActive) {
+        {/* 108 Textured Rudraksha Beads */}
+        <G id="malaBeads108">
+          {beads.map((b) => {
+            const angleDeg = (b.angle * 180) / Math.PI + 90;
+
+            if (b.isLead) {
+              const r = 5.3;
               return (
-                <G key={i}>
+                <G key={b.index}>
+                  {/* Saffron glow halo */}
                   <Circle
-                    cx={coord.cx}
-                    cy={coord.cy}
-                    r={isCurrentLead ? 8.0 : 7.2}
-                    fill="url(#beadActive3D)"
-                    stroke={isCurrentLead ? '#FFF8EE' : undefined}
-                    strokeWidth={isCurrentLead ? 1.5 : undefined}
+                    cx={b.bx}
+                    cy={b.by}
+                    r={r + 2.6}
+                    fill="#EE7E1A"
+                    opacity={0.28}
                   />
-                  <Ellipse
-                    cx={coord.cx - 2.2}
-                    cy={coord.cy - 2.4}
-                    rx={isCurrentLead ? 2.8 : 2.4}
-                    ry={isCurrentLead ? 1.9 : 1.6}
-                    fill="#FFF9F0"
-                    opacity={isCurrentLead ? 0.8 : 0.65}
+                  {/* Drop shadow */}
+                  <Circle
+                    cx={b.bx + 0.6}
+                    cy={b.by + 1.1}
+                    r={r}
+                    fill="#3E1202"
+                    opacity={0.38}
                   />
-                </G>
-              );
-            } else {
-              return (
-                <G key={i}>
-                  <Circle cx={coord.cx} cy={coord.cy} r={6.8} fill="url(#beadPending3D)" />
+                  {/* Sphere */}
+                  <Circle
+                    cx={b.bx}
+                    cy={b.by}
+                    r={r}
+                    fill="url(#rudrakshaLead)"
+                    stroke="#FFF4DA"
+                    strokeWidth={0.7}
+                  />
+                  {/* Subtle Rudraksha vertical mukhi groove */}
+                  <Path
+                    d={`M ${b.bx - 1.3} ${b.by - 3.6} Q ${b.bx - 2.1} ${b.by} ${b.bx - 1.3} ${b.by + 3.6}
+                        M ${b.bx + 1.5} ${b.by - 3.4} Q ${b.bx + 2.2} ${b.by} ${b.bx + 1.5} ${b.by + 3.4}`}
+                    stroke="#6B2204"
+                    strokeWidth={0.55}
+                    strokeOpacity={0.35}
+                    fill="none"
+                    transform={`rotate(${angleDeg}, ${b.bx}, ${b.by})`}
+                  />
+                  {/* Specular highlight */}
                   <Ellipse
-                    cx={coord.cx - 2.0}
-                    cy={coord.cy - 2.2}
-                    rx={2.0}
-                    ry={1.3}
-                    fill="#FFF7EB"
-                    opacity={0.4}
+                    cx={b.bx - 1.5}
+                    cy={b.by - 1.6}
+                    rx={1.6}
+                    ry={1.05}
+                    fill="#FFFFFF"
+                    opacity={0.9}
                   />
                 </G>
               );
             }
+
+            if (b.isCompleted) {
+              const r = b.isQuarterMarker ? 4.6 : 4.2;
+              return (
+                <G key={b.index}>
+                  <Circle
+                    cx={b.bx + 0.5}
+                    cy={b.by + 0.8}
+                    r={r}
+                    fill="#381202"
+                    opacity={0.28}
+                  />
+                  <Circle
+                    cx={b.bx}
+                    cy={b.by}
+                    r={r}
+                    fill={b.isQuarterMarker ? 'url(#brassMarker)' : 'url(#rudrakshaChanted)'}
+                  />
+                  <Path
+                    d={`M ${b.bx - 1.1} ${b.by - 2.9} Q ${b.bx - 1.6} ${b.by} ${b.bx - 1.1} ${b.by + 2.9}
+                        M ${b.bx + 1.2} ${b.by - 2.8} Q ${b.bx + 1.7} ${b.by} ${b.bx + 1.2} ${b.by + 2.8}`}
+                    stroke="#5E1F04"
+                    strokeWidth={0.5}
+                    strokeOpacity={0.32}
+                    fill="none"
+                    transform={`rotate(${angleDeg}, ${b.bx}, ${b.by})`}
+                  />
+                  <Ellipse
+                    cx={b.bx - 1.2}
+                    cy={b.by - 1.3}
+                    rx={1.3}
+                    ry={0.85}
+                    fill="#FFF7E6"
+                    opacity={0.68}
+                  />
+                </G>
+              );
+            }
+
+            const r = b.isQuarterMarker ? 4.3 : 3.95;
+            return (
+              <G key={b.index}>
+                <Circle
+                  cx={b.bx + 0.5}
+                  cy={b.by + 0.8}
+                  r={r}
+                  fill="#1F0A02"
+                  opacity={isEyesClosed ? 0.5 : 0.25}
+                />
+                <Circle
+                  cx={b.bx}
+                  cy={b.by}
+                  r={r}
+                  fill={b.isQuarterMarker ? 'url(#brassMarker)' : 'url(#rudrakshaNatural)'}
+                />
+                {/* Authentic Rudraksha mukhi ridge */}
+                <Path
+                  d={`M ${b.bx - 1.0} ${b.by - 2.7} Q ${b.bx - 1.5} ${b.by} ${b.bx - 1.0} ${b.by + 2.7}
+                      M ${b.bx + 1.1} ${b.by - 2.6} Q ${b.bx + 1.6} ${b.by} ${b.bx + 1.1} ${b.by + 2.6}`}
+                  stroke="#2B1206"
+                  strokeWidth={0.5}
+                  strokeOpacity={0.42}
+                  fill="none"
+                  transform={`rotate(${angleDeg}, ${b.bx}, ${b.by})`}
+                />
+                <Ellipse
+                  cx={b.bx - 1.1}
+                  cy={b.by - 1.2}
+                  rx={1.1}
+                  ry={0.75}
+                  fill="#FFF2DF"
+                  opacity={0.34}
+                />
+              </G>
+            );
           })}
         </G>
 
-        {/* Guru Meru Bead & Sacred Tassel at the Top */}
-        <G id="guruMeruBead">
-          <Path d="M154,6 C155,-5 165,-5 166,6 L164,12 L156,12 Z" fill="url(#sutraCordGrad)" />
-          <Path d="M154,-3 L147,-16 L173,-16 L166,-3 Z" fill="#E27814" />
-          <Path d="M147,-16 Q160,-20 173,-16 L177,-24 Q160,-28 143,-24 Z" fill="#BD5700" />
-          <Line x1={148} y1={-2} x2={142} y2={-18} stroke="#F5A623" strokeWidth={0.8} />
-          <Line x1={153} y1={-2} x2={150} y2={-22} stroke="#FFD066" strokeWidth={1} />
-          <Line x1={160} y1={-2} x2={160} y2={-24} stroke="#FFE499" strokeWidth={1.2} />
-          <Line x1={167} y1={-2} x2={170} y2={-22} stroke="#FFD066" strokeWidth={1} />
-          <Line x1={172} y1={-2} x2={178} y2={-18} stroke="#F5A623" strokeWidth={0.8} />
-          <Rect x={153} y={-5} width={14} height={3.5} rx={1.7} fill="#FFDB7A" stroke="#A45700" strokeWidth={0.5} />
-          <Ellipse cx={160} cy={15} rx={5} ry={3} fill="url(#binduCapGrad)" stroke="#FFE8B3" strokeWidth={0.7} />
-          <Circle cx={160} cy={24} r={11} fill="url(#guruBead3D)" stroke="#FFF4DC" strokeWidth={1.6} />
-          <Ellipse cx={156.8} cy={20.4} rx={3.8} ry={2.3} fill="#FFFFFF" opacity={0.85} />
-          <Circle cx={160} cy={24} r={3.8} fill="none" stroke="#9B5706" strokeWidth={0.9} strokeDasharray="1.5 1.5" />
-        </G>
+        {/* Sculpted Multi-Petal Sacred Lotus Flower & Brass Guru Bead */}
+        <SacredLotusCrown
+          cx={vbCenterX}
+          guruBeadY={guruBeadY}
+          isDark={isEyesClosed}
+        />
       </Svg>
 
-      {/* Central Interactive Disk - Exact Stitch Parchment Disc */}
+      {/* Central Ivory & Gold Raised Medallion */}
       <Pressable
         onPress={onTap}
         style={({ pressed }) => [
-          styles.centerDisk,
+          styles.centerDiskWrap,
           {
             width: innerDiskDiameter,
             height: innerDiskDiameter,
             borderRadius: innerDiskDiameter / 2,
+            top: centerYOffset - innerDiskDiameter / 2,
+            left: (size - innerDiskDiameter) / 2,
           },
-          isEyesClosed ? styles.centerDiskEyesClosed : styles.centerDiskDawn,
+          isEyesClosed ? styles.centerDiskShadowDark : styles.centerDiskShadowLight,
           pressed && styles.centerDiskPressed,
         ]}
       >
-        {/* Inset Border */}
-        <View
+        <LinearGradient
+          colors={isEyesClosed ? [...Gradients.darkDisc] : [...Gradients.ivoryDisc]}
+          start={{ x: 0.2, y: 0 }}
+          end={{ x: 0.8, y: 1 }}
           style={[
-            styles.insetBorder,
+            styles.centerDiskGradient,
             {
-              width: innerDiskDiameter - 20,
-              height: innerDiskDiameter - 20,
-              borderRadius: (innerDiskDiameter - 20) / 2,
+              borderRadius: innerDiskDiameter / 2,
+              borderColor: isEyesClosed
+                ? 'rgba(236, 192, 100, 0.28)'
+                : 'rgba(201, 150, 50, 0.45)',
             },
           ]}
-        />
+        >
+          {/* Single clean inner gold bevel ring */}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.insetBevelRing,
+              {
+                width: innerDiskDiameter - 14,
+                height: innerDiskDiameter - 14,
+                borderRadius: (innerDiskDiameter - 14) / 2,
+                borderColor: isEyesClosed
+                  ? 'rgba(236, 192, 100, 0.14)'
+                  : 'rgba(201, 150, 50, 0.22)',
+              },
+            ]}
+          />
 
-        {/* Mantra Script Line Flanked by Saffron Dots */}
-        <View style={styles.scriptRow}>
-          <View style={styles.scriptDot} />
+          {/* Centered Mantra Invocation */}
           <Text
             numberOfLines={1}
+            ellipsizeMode="tail"
             style={[
               styles.scriptText,
               scriptFont ? { fontFamily: scriptFont } : undefined,
@@ -245,56 +398,64 @@ export const MalaLoop: React.FC<MalaLoopProps> = ({
           >
             {scriptText}
           </Text>
-          <View style={styles.scriptDot} />
-        </View>
 
-        {/* Main Tabular Counter Number */}
-        <Text
-          style={[
-            styles.beadCounterNumber,
-            isEyesClosed && styles.beadCounterNumberEyesClosed,
-          ]}
-        >
-          {currentBead}
-        </Text>
-
-        {/* of 108 Chants */}
-        <Text
-          style={[
-            styles.totalChantsLabel,
-            isEyesClosed && styles.totalChantsLabelEyesClosed,
-          ]}
-        >
-          of {totalBeads} Chants
-        </Text>
-
-        {/* Round Indicator Badge with Individual Round Dots */}
-        <View
-          style={[
-            styles.roundBadge,
-            isEyesClosed && styles.roundBadgeEyesClosed,
-          ]}
-        >
-          <View style={styles.roundDotsRow}>
-            {Array.from({ length: totalRounds }).map((_, rIdx) => (
-              <View
-                key={rIdx}
-                style={[
-                  styles.roundDot,
-                  rIdx < currentRound ? styles.roundDotFilled : styles.roundDotEmpty,
-                ]}
-              />
-            ))}
-          </View>
+          {/* Dominant Bead Count */}
           <Text
             style={[
-              styles.roundBadgeText,
-              isEyesClosed && styles.roundBadgeTextEyesClosed,
+              styles.beadCounterNumber,
+              isEyesClosed && styles.beadCounterNumberEyesClosed,
             ]}
           >
-            Round {currentRound} of {totalRounds}
+            {currentBead}
           </Text>
-        </View>
+
+          {/* OF 108 CHANTS */}
+          <Text
+            style={[
+              styles.totalChantsLabel,
+              isEyesClosed && styles.totalChantsLabelEyesClosed,
+            ]}
+          >
+            {t('counter.ofChants', { total: count })}
+          </Text>
+
+          {/* Dots-only Round Progress Indicator */}
+          <Pressable
+            onPress={(e) => {
+              if (onPressRounds) {
+                e.stopPropagation();
+                onPressRounds();
+              } else {
+                onTap();
+              }
+            }}
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.roundBadge,
+              isEyesClosed && styles.roundBadgeEyesClosed,
+              pressed && onPressRounds ? { opacity: 0.78 } : undefined,
+            ]}
+          >
+            <View style={styles.roundDotsRow}>
+              {(() => {
+                const dotCount = totalRounds <= 12 ? totalRounds : 10;
+                const filledDots =
+                  totalRounds <= 12
+                    ? currentRound
+                    : Math.max(1, Math.round((currentRound / totalRounds) * 10));
+                return Array.from({ length: dotCount }).map((_, rIdx) => (
+                  <View
+                    key={rIdx}
+                    style={[
+                      styles.roundDot,
+                      rIdx < filledDots ? styles.roundDotFilled : styles.roundDotEmpty,
+                    ]}
+                  />
+                ));
+              })()}
+            </View>
+          </Pressable>
+        </LinearGradient>
       </Pressable>
     </View>
   );
@@ -302,92 +463,72 @@ export const MalaLoop: React.FC<MalaLoopProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    justifyContent: 'center',
-    alignItems: 'center',
     position: 'relative',
   },
-  ambientHalo: {
+  centerDiskWrap: {
     position: 'absolute',
-    backgroundColor: 'rgba(232, 117, 26, 0.08)',
   },
-  ambientHaloDark: {
-    backgroundColor: 'rgba(232, 117, 26, 0.04)',
+  centerDiskShadowLight: {
+    shadowColor: '#4A1809',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 24,
+    elevation: 9,
   },
-  centerDisk: {
+  centerDiskShadowDark: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.48,
+    shadowRadius: 22,
+    elevation: 8,
+  },
+  centerDiskGradient: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: Spacing.md,
-    borderWidth: 1,
-    position: 'relative',
-  },
-  centerDiskDawn: {
-    backgroundColor: '#FFFDF9',
-    borderColor: 'rgba(222, 193, 177, 0.45)',
-    shadowColor: '#5A1A12',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 20,
-    elevation: 6,
-  },
-  centerDiskEyesClosed: {
-    backgroundColor: '#1F1B11',
-    borderColor: 'rgba(87, 66, 55, 0.4)',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 4,
+    padding: Spacing.sm,
+    borderWidth: 1.5,
   },
   centerDiskPressed: {
     transform: [{ scale: 0.985 }],
-    opacity: 0.94,
+    opacity: 0.95,
   },
-  insetBorder: {
+  insetBevelRing: {
     position: 'absolute',
-    borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.25)',
-  },
-  scriptRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 2,
-    zIndex: 10,
-  },
-  scriptDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(152, 71, 0, 0.45)',
+    borderWidth: 0.85,
   },
   scriptText: {
-    fontFamily: Typography.fontDevanagariSerifSemiBold,
-    fontSize: 13,
-    color: 'rgba(150, 71, 59, 0.85)',
-    letterSpacing: 1.5,
+    fontFamily: Typography.fontPlayfair,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+    letterSpacing: 0.4,
     textAlign: 'center',
+    maxWidth: '82%',
+    marginBottom: 2,
+    zIndex: 10,
   },
   scriptTextEyesClosed: {
     color: Colors.goldLight,
   },
   beadCounterNumber: {
     fontFamily: Typography.fontPlayfair,
-    fontSize: 50,
+    fontSize: 52,
     fontWeight: '600',
-    color: '#96473b',
+    color: Colors.textPrimary,
     lineHeight: 56,
     textAlign: 'center',
     zIndex: 10,
   },
   beadCounterNumberEyesClosed: {
-    color: '#FFB68A',
+    color: '#FFB782',
   },
   totalChantsLabel: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '600',
-    color: 'rgba(150, 71, 59, 0.65)',
-    letterSpacing: 1.2,
+    color: Colors.textMuted,
+    letterSpacing: 1.8,
     textTransform: 'uppercase',
     marginTop: 2,
     textAlign: 'center',
@@ -397,26 +538,26 @@ const styles = StyleSheet.create({
     color: Colors.eyesClosedTextMuted,
   },
   roundBadge: {
-    marginTop: Spacing.sm,
+    marginTop: 10,
     paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingVertical: 6,
     borderRadius: 9999,
-    backgroundColor: 'rgba(246, 237, 220, 0.8)',
+    backgroundColor: '#FFFDF8',
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.5)',
+    borderColor: 'rgba(201, 150, 50, 0.38)',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
     zIndex: 10,
   },
   roundBadgeEyesClosed: {
-    backgroundColor: Colors.eyesClosedBorder,
-    borderColor: 'rgba(212, 166, 74, 0.3)',
+    backgroundColor: '#251E15',
+    borderColor: 'rgba(236, 192, 100, 0.25)',
   },
   roundDotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
   },
   roundDot: {
     width: 6,
@@ -424,19 +565,9 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   roundDotFilled: {
-    backgroundColor: '#984700',
+    backgroundColor: Colors.primary,
   },
   roundDotEmpty: {
-    backgroundColor: 'rgba(222, 193, 177, 0.55)',
-  },
-  roundBadgeText: {
-    fontFamily: Typography.fontSansSemiBold,
-    fontSize: 11,
-    fontWeight: '600',
-    color: 'rgba(150, 71, 59, 0.9)',
-    letterSpacing: 0.4,
-  },
-  roundBadgeTextEyesClosed: {
-    color: Colors.goldLight,
+    backgroundColor: 'rgba(185, 142, 52, 0.26)',
   },
 });

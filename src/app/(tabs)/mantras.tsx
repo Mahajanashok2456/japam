@@ -1,19 +1,41 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   Pressable,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  CheckCircle2,
+  PlusCircle,
+  Repeat,
+  Search,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Colors, Spacing, Typography, getFont, Radii } from '../../constants/theme';
+import {
+  Colors,
+  Gradients,
+  Radii,
+  Shadows,
+  Spacing,
+  Typography,
+  getFont,
+} from '../../constants/theme';
 import { useSadhana } from '../../context/SadhanaContext';
 import { AddMantraModal } from '../../components/common/AddMantraModal';
-import { JapamDivineModal } from '../../components/common/JapamDivineModal';
+import { RoundsPickerModal } from '../../components/common/RoundsPickerModal';
+import { SacredLotusIcon } from '../../components/common/SacredIcons';
 import { Mantra } from '../../types';
 
 type FilterTab = 'all' | 'sankalpas' | 'traditional' | 'favorites';
@@ -28,74 +50,132 @@ export default function MantrasScreen() {
     selectMantra,
     toggleFavorite,
     addMantra,
+    deleteCustomMantra,
     preferences,
+    isDarkTheme,
+    customMantrasCount,
+    maxCustomMantras,
     canAddMoreMantras,
-    isPaywallVisible,
-    setPaywallVisible,
   } = useSadhana();
 
   const [activeFilter, setActiveFilter] = useState<FilterTab>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalVisible, setIsAddModalVisible] = useState(false);
+  const [roundsTargetMantra, setRoundsTargetMantra] = useState<Mantra | null>(null);
 
   const titleFont = getFont('en', 'heading');
 
-  const filteredMantras = mantras.filter((m) => {
-    if (activeFilter === 'favorites') return m.isFavorite;
-    if (activeFilter === 'sankalpas') return m.category === 'sankalpa' || m.goal >= 50000;
-    if (activeFilter === 'traditional')
-      return m.category === 'vedic' || m.category === 'healing' || m.category === 'bhakti';
-    return true;
-  });
+  const bg = isDarkTheme ? Colors.eyesClosedBg : Colors.background;
+  const cardBg = isDarkTheme ? Colors.eyesClosedCard : Colors.surfaceIvory;
+  const warmBg = isDarkTheme ? Colors.eyesClosedSurface : Colors.surfaceWarm;
+  const textMain = isDarkTheme ? Colors.eyesClosedText : Colors.textSecondary;
+  const textBody = isDarkTheme ? Colors.eyesClosedText : Colors.textPrimary;
+  const textSub = isDarkTheme ? Colors.eyesClosedTextMuted : Colors.textMuted;
+  const borderCol = isDarkTheme ? Colors.eyesClosedBorder : Colors.borderLight;
+  const accentText = isDarkTheme ? Colors.goldLight : Colors.primaryDark;
+
+  const matchesSearch = (m: Mantra, query: string): boolean => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      m.title.toLowerCase().includes(q) ||
+      m.transliteration.toLowerCase().includes(q) ||
+      m.scriptText.en.toLowerCase().includes(q) ||
+      m.scriptText.hi.toLowerCase().includes(q) ||
+      m.scriptText.te.toLowerCase().includes(q) ||
+      m.tagLabel.toLowerCase().includes(q) ||
+      (m.meaning ? m.meaning.toLowerCase().includes(q) : false)
+    );
+  };
+
+  const filteredMantras = useMemo(() => {
+    return mantras.filter((m) => {
+      if (!matchesSearch(m, searchQuery)) return false;
+      if (activeFilter === 'favorites') return m.isFavorite;
+      if (activeFilter === 'sankalpas')
+        return Boolean(
+          m.isCustom || m.id.startsWith('custom-') || m.category === 'sankalpa' || m.goal >= 50000
+        );
+      if (activeFilter === 'traditional')
+        return (
+          m.category === 'vedic' ||
+          m.category === 'healing' ||
+          m.category === 'bhakti' ||
+          m.category === 'traditional' ||
+          m.category === 'daily'
+        );
+      return true;
+    });
+  }, [mantras, activeFilter, searchQuery]);
 
   const handleChantNow = (mantra: Mantra) => {
     selectMantra(mantra.id);
     router.push('/(tabs)');
   };
 
-  const handleOpenAdd = () => {
-    if (!canAddMoreMantras && !preferences.isPremium) {
-      setPaywallVisible(true);
-    } else {
-      setIsAddModalVisible(true);
-    }
-  };
-
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: bg }]}>
       {/* Top App Bar */}
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { borderBottomColor: borderCol }]}>
         <Pressable
           onPress={() => router.push('/(tabs)')}
           style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
           hitSlop={8}
         >
-          <Ionicons name="arrow-back" size={22} color={Colors.primaryDark} />
+          <ArrowLeft size={21} color={accentText} strokeWidth={2} />
         </Pressable>
 
-        <Text style={[styles.brandTitle, { fontFamily: titleFont }]}>Japam</Text>
-
-        <View style={styles.iconBtn}>
-          <Ionicons name="notifications-outline" size={22} color={Colors.primaryDark} />
-          <View style={styles.notifDot} />
+        <View style={styles.brandRow}>
+          <SacredLotusIcon size={18} color={Colors.primary} focused />
+          <Text style={[styles.brandTitle, { fontFamily: titleFont, color: accentText }]}>
+            Japam
+          </Text>
         </View>
+
+        <Pressable
+          onPress={() => router.push('/(tabs)/settings')}
+          style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+          hitSlop={8}
+        >
+          <Bell size={20} color={accentText} strokeWidth={1.9} />
+          {preferences.dailyReminderEnabled && <View style={styles.notifDot} />}
+        </Pressable>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Screen Header Description */}
+        {/* Clean Screen Title */}
         <View style={styles.headerSection}>
-          <View style={styles.pradakshinaPill}>
-            <View style={styles.saffronDot} />
-            <Text style={styles.pradakshinaText}>PRADAKSHINA</Text>
-          </View>
-          <Text style={[styles.screenHeadline, { fontFamily: titleFont }]}>
-            Sacred Mantras
+          <Text style={[styles.screenHeadline, { fontFamily: titleFont, color: textMain }]}>
+            {t('mantras.title')}
           </Text>
-          <Text style={styles.screenSubtitle}>
-            Select mantra to begin your sadhana
+          <Text style={[styles.screenSubtitle, { color: textSub }]}>
+            {t('mantras.subtitle')}
           </Text>
+        </View>
+
+        {/* Search Bar */}
+        <View
+          style={[
+            styles.searchWrap,
+            { backgroundColor: cardBg, borderColor: borderCol },
+          ]}
+        >
+          <Search size={17} color={textSub} strokeWidth={1.9} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t('mantras.search')}
+            placeholderTextColor={textSub}
+            style={[styles.searchInput, { color: textBody }]}
+          />
+          {searchQuery.length > 0 && (
+            <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+              <X size={17} color={textSub} strokeWidth={2} />
+            </Pressable>
+          )}
         </View>
 
         {/* Filter Quick Tabs */}
@@ -106,10 +186,10 @@ export default function MantrasScreen() {
         >
           {(
             [
-              { id: 'all', label: 'All Mantras' },
-              { id: 'sankalpas', label: 'My Sankalpas' },
-              { id: 'traditional', label: 'Traditional' },
-              { id: 'favorites', label: 'Favorites' },
+              { id: 'all', label: t('mantras.all') },
+              { id: 'sankalpas', label: t('mantras.sankalpas') },
+              { id: 'traditional', label: t('mantras.traditional') },
+              { id: 'favorites', label: t('mantras.favorites') },
             ] as const
           ).map((tab) => {
             const isActive = activeFilter === tab.id;
@@ -117,11 +197,16 @@ export default function MantrasScreen() {
               <Pressable
                 key={tab.id}
                 onPress={() => setActiveFilter(tab.id)}
-                style={[styles.filterPill, isActive && styles.filterPillActive]}
+                style={[
+                  styles.filterPill,
+                  { backgroundColor: cardBg, borderColor: borderCol },
+                  isActive && styles.filterPillActive,
+                ]}
               >
                 <Text
                   style={[
                     styles.filterPillText,
+                    { color: textSub },
                     isActive && styles.filterPillTextActive,
                   ]}
                 >
@@ -134,164 +219,321 @@ export default function MantrasScreen() {
 
         {/* Mantras List */}
         <View style={styles.cardsList}>
-          {filteredMantras.map((mantra) => {
-            const isCurrentlyActive = mantra.id === activeMantraId;
-            const progressPercent = Math.min(
-              100,
-              parseFloat(((mantra.totalChanted / (mantra.goal || 10000)) * 100).toFixed(1))
-            );
-            const remainingChants = Math.max(0, mantra.goal - mantra.totalChanted);
-            const estDays = Math.ceil(remainingChants / 500);
+          {filteredMantras.length === 0 ? (
+            <View
+              style={[
+                styles.emptyBox,
+                { backgroundColor: cardBg, borderColor: borderCol },
+              ]}
+            >
+              <Text style={[styles.emptyText, { color: textSub }]}>
+                {t('mantras.noSearchResults', 'No mantras match your search.')}
+              </Text>
+            </View>
+          ) : (
+            filteredMantras.map((mantra) => {
+              const isCurrentlyActive = mantra.id === activeMantraId;
+              const isCustom = Boolean(mantra.isCustom || mantra.id.startsWith('custom-'));
+              const hasGoal = mantra.goal > 0;
+              const progressPercent = hasGoal
+                ? Math.min(
+                    100,
+                    parseFloat(((mantra.totalChanted / mantra.goal) * 100).toFixed(1))
+                  )
+                : 0;
+              const remainingChants = hasGoal
+                ? Math.max(0, mantra.goal - mantra.totalChanted)
+                : 0;
+              const estDays = hasGoal ? Math.ceil(remainingChants / 500) : 0;
 
-            // Featured Card: Active Daily Chanting
-            if (mantra.isActiveDaily || isCurrentlyActive) {
-              return (
-                <View key={mantra.id} style={styles.activeMantraCard}>
-                  {/* Decorative Watermark */}
-                  <Text style={styles.cardWatermark}>ॐ</Text>
+              if (isCurrentlyActive) {
+                return (
+                  <View
+                    key={mantra.id}
+                    style={[
+                      styles.activeMantraCard,
+                      { backgroundColor: cardBg },
+                    ]}
+                  >
+                    <View style={styles.cardTopRow}>
+                      <View style={styles.activeTagPill}>
+                        <View style={styles.pulseDot} />
+                        <Text style={styles.activeTagText}>
+                          {isCustom ? 'Custom • Active' : t('mantras.activeDaily')}
+                        </Text>
+                      </View>
 
-                  {/* Top Row: Active Badge & Favorite Star */}
-                  <View style={styles.cardTopRow}>
-                    <View style={styles.activeTagPill}>
-                      <View style={styles.pulseDot} />
-                      <Text style={styles.activeTagText}>Active Daily Chanting</Text>
+                      <View style={styles.cardTopActions}>
+                        {isCustom ? (
+                          <Pressable
+                            onPress={() => deleteCustomMantra(mantra.id)}
+                            hitSlop={8}
+                            style={styles.deleteIconBtn}
+                          >
+                            <Trash2 size={16} color={Colors.error} strokeWidth={1.9} />
+                          </Pressable>
+                        ) : null}
+                        <Pressable onPress={() => toggleFavorite(mantra.id)} hitSlop={8}>
+                          <Star
+                            size={19}
+                            color={Colors.primary}
+                            fill={mantra.isFavorite ? Colors.primary : 'none'}
+                            strokeWidth={1.9}
+                          />
+                        </Pressable>
+                      </View>
                     </View>
 
-                    <Pressable
-                      onPress={() => toggleFavorite(mantra.id)}
-                      hitSlop={8}
+                    <Text
+                      style={[
+                        styles.activeCardTitle,
+                        { fontFamily: titleFont, color: textMain },
+                      ]}
                     >
-                      <Ionicons
-                        name={mantra.isFavorite ? 'star' : 'star-outline'}
-                        size={20}
-                        color={Colors.primary}
-                      />
-                    </Pressable>
+                      {mantra.title}
+                    </Text>
+                    <Text style={[styles.scriptSubtext, { color: textSub }]}>
+                      {mantra.scriptText.hi} • {mantra.scriptText.te}
+                    </Text>
+                    {mantra.meaning ? (
+                      <Text style={[styles.meaningText, { color: textSub }]}>
+                        &ldquo;{mantra.meaning}&rdquo;
+                      </Text>
+                    ) : null}
+
+                    <View
+                      style={[
+                        styles.metricsBox,
+                        { backgroundColor: warmBg, borderColor: borderCol },
+                      ]}
+                    >
+                      <View style={styles.metricRow}>
+                        <View>
+                          <Text style={[styles.metricLabel, { color: textSub }]}>
+                            {t('mantras.totalChanted')}
+                          </Text>
+                          <Text style={[styles.metricValue, { color: accentText }]}>
+                            {mantra.totalChanted.toLocaleString()}
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={[styles.metricLabel, { color: textSub }]}>
+                            {t('mantras.goal')}
+                          </Text>
+                          <Text style={[styles.goalValue, { color: textBody }]}>
+                            {hasGoal
+                              ? `${mantra.goal.toLocaleString()} (${
+                                  mantra.goal >= 100000 ? '1 Lakh' : 'Sankalpa'
+                                })`
+                              : t('mantras.noGoal')}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {hasGoal && (
+                        <>
+                          <View style={styles.progressBarTrack}>
+                            <View
+                              style={[
+                                styles.progressBarFill,
+                                { width: `${progressPercent}%` },
+                              ]}
+                            />
+                          </View>
+
+                          <View style={styles.progressSubRow}>
+                            <Text style={[styles.percentText, { color: accentText }]}>
+                              {progressPercent}% Complete
+                            </Text>
+                            <Text style={styles.daysText}>
+                              {remainingChants === 0
+                                ? 'Sankalpa Complete'
+                                : `Finish in ~${estDays} days`}
+                            </Text>
+                          </View>
+                        </>
+                      )}
+                    </View>
+
+                    <View style={styles.ctaRow}>
+                      <Pressable
+                        onPress={() => setRoundsTargetMantra(mantra)}
+                        style={[
+                          styles.roundsPillBtn,
+                          { backgroundColor: warmBg, borderColor: borderCol },
+                        ]}
+                      >
+                        <Repeat size={13} color={accentText} strokeWidth={2} />
+                        <Text style={[styles.roundsPillText, { color: accentText }]}>
+                          {mantra.roundsPerSession}{' '}
+                          {mantra.roundsPerSession === 1 ? 'Round' : 'Rounds'}
+                        </Text>
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() => handleChantNow(mantra)}
+                        style={({ pressed }) => [pressed && styles.pressed]}
+                      >
+                        <LinearGradient
+                          colors={[...Gradients.saffronButton]}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 1 }}
+                          style={styles.chantNowBtn}
+                        >
+                          <Text style={styles.chantNowText}>{t('mantras.chantNow')}</Text>
+                          <ArrowRight size={15} color="#FFFFFF" strokeWidth={2.2} />
+                        </LinearGradient>
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              }
+
+              return (
+                <Pressable
+                  key={mantra.id}
+                  onPress={() => handleChantNow(mantra)}
+                  style={({ pressed }) => [
+                    styles.standardCard,
+                    { backgroundColor: cardBg, borderColor: borderCol },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View style={styles.cardTopRow}>
+                    <View style={[styles.standardTagPill, { backgroundColor: warmBg }]}>
+                      <Text style={[styles.standardTagText, { color: textSub }]}>
+                        {isCustom ? 'Custom Mantra' : mantra.tagLabel}
+                      </Text>
+                    </View>
+
+                    <View style={styles.cardTopActions}>
+                      {isCustom ? (
+                        <Pressable
+                          onPress={() => deleteCustomMantra(mantra.id)}
+                          hitSlop={8}
+                          style={styles.deleteIconBtn}
+                        >
+                          <Trash2 size={15} color={Colors.error} strokeWidth={1.9} />
+                        </Pressable>
+                      ) : null}
+                      <Pressable onPress={() => toggleFavorite(mantra.id)} hitSlop={8}>
+                        <Star
+                          size={18}
+                          color={mantra.isFavorite ? Colors.primary : textSub}
+                          fill={mantra.isFavorite ? Colors.primary : 'none'}
+                          strokeWidth={1.9}
+                        />
+                      </Pressable>
+                    </View>
                   </View>
 
-                  {/* Title & Script text */}
-                  <Text style={[styles.activeCardTitle, { fontFamily: titleFont }]}>
+                  <Text
+                    style={[
+                      styles.standardTitle,
+                      { fontFamily: titleFont, color: textMain },
+                    ]}
+                  >
                     {mantra.title}
                   </Text>
-                  <Text style={styles.scriptSubtext}>
-                    {mantra.scriptText.hi} • {mantra.scriptText.te}
+                  <Text style={[styles.standardScript, { color: textSub }]}>
+                    {preferences.language === 'te'
+                      ? mantra.scriptText.te
+                      : preferences.language === 'hi'
+                      ? mantra.scriptText.hi
+                      : mantra.transliteration}
                   </Text>
+                  {mantra.meaning ? (
+                    <Text numberOfLines={2} style={[styles.meaningText, { color: textSub }]}>
+                      {mantra.meaning}
+                    </Text>
+                  ) : null}
 
-                  {/* Metrics Box */}
-                  <View style={styles.metricsBox}>
-                    <View style={styles.metricRow}>
-                      <View>
-                        <Text style={styles.metricLabel}>Total Chanted</Text>
-                        <Text style={styles.metricValue}>
-                          {mantra.totalChanted.toLocaleString()}
-                        </Text>
-                      </View>
-                      <View style={{ alignItems: 'flex-end' }}>
-                        <Text style={styles.metricLabel}>Goal</Text>
-                        <Text style={styles.goalValue}>
-                          {mantra.goal.toLocaleString()} ({mantra.goal >= 100000 ? '1 Lakh' : 'Sankalpa'})
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Progress Bar */}
-                    <View style={styles.progressBarTrack}>
-                      <View
+                  <View style={[styles.standardFooter, { borderTopColor: borderCol }]}>
+                    <Text style={[styles.standardChanted, { color: textSub }]}>
+                      {t('mantras.chantsConsecrated', {
+                        count: mantra.totalChanted.toLocaleString(),
+                      })}
+                    </Text>
+                    <View style={styles.standardRightActions}>
+                      <Pressable
+                        onPress={() => setRoundsTargetMantra(mantra)}
+                        hitSlop={6}
                         style={[
-                          styles.progressBarFill,
-                          { width: `${progressPercent}%` },
+                          styles.roundsMiniPill,
+                          { backgroundColor: warmBg, borderColor: borderCol },
                         ]}
-                      />
-                    </View>
-
-                    <View style={styles.progressSubRow}>
-                      <Text style={styles.percentText}>{progressPercent}% Complete</Text>
-                      <Text style={styles.daysText}>Finish in ~{estDays} days</Text>
+                      >
+                        <Text style={[styles.roundsMiniText, { color: accentText }]}>
+                          {mantra.roundsPerSession}R
+                        </Text>
+                      </Pressable>
+                      <View style={styles.chantNowInline}>
+                        <Text style={styles.tapToSelect}>Chant</Text>
+                        <ArrowRight size={12} color={Colors.goldDark} strokeWidth={2.2} />
+                      </View>
                     </View>
                   </View>
-
-                  {/* Chant Now CTA */}
-                  <View style={styles.ctaRow}>
-                    <Pressable
-                      onPress={() => handleChantNow(mantra)}
-                      style={({ pressed }) => [styles.chantNowBtn, pressed && styles.pressed]}
-                    >
-                      <Text style={styles.chantNowText}>Chant Now</Text>
-                      <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
-                    </Pressable>
-                  </View>
-                </View>
+                </Pressable>
               );
-            }
-
-            // Standard Mantra Card
-            return (
-              <Pressable
-                key={mantra.id}
-                onPress={() => selectMantra(mantra.id)}
-                style={({ pressed }) => [styles.standardCard, pressed && styles.pressed]}
-              >
-                <View style={styles.cardTopRow}>
-                  <View style={styles.standardTagPill}>
-                    <Text style={styles.standardTagText}>{mantra.tagLabel}</Text>
-                  </View>
-
-                  <Pressable
-                    onPress={() => toggleFavorite(mantra.id)}
-                    hitSlop={8}
-                  >
-                    <Ionicons
-                      name={mantra.isFavorite ? 'star' : 'star-outline'}
-                      size={18}
-                      color={mantra.isFavorite ? Colors.primary : Colors.textTertiary}
-                    />
-                  </Pressable>
-                </View>
-
-                <Text style={[styles.standardTitle, { fontFamily: titleFont }]}>
-                  {mantra.title}
-                </Text>
-                <Text style={styles.standardScript}>
-                  {preferences.language === 'te'
-                    ? mantra.scriptText.te
-                    : preferences.language === 'hi'
-                    ? mantra.scriptText.hi
-                    : mantra.transliteration}
-                </Text>
-
-                <View style={styles.standardFooter}>
-                  <Text style={styles.standardChanted}>
-                    {mantra.totalChanted.toLocaleString()} chants consecrated
-                  </Text>
-                  <Text style={styles.tapToSelect}>Tap to Select</Text>
-                </View>
-              </Pressable>
-            );
-          })}
+            })
+          )}
         </View>
 
-        {/* Add Mantra Action Button */}
+        {/* Add Custom Mantra Button (Max 2 Custom Mantras) */}
         <Pressable
-          onPress={handleOpenAdd}
-          style={({ pressed }) => [styles.addMantraBtn, pressed && styles.pressed]}
+          onPress={() => {
+            if (canAddMoreMantras) {
+              setIsAddModalVisible(true);
+            }
+          }}
+          disabled={!canAddMoreMantras}
+          style={({ pressed }) => [
+            styles.addMantraBtn,
+            { backgroundColor: cardBg, borderColor: Colors.borderGold },
+            !canAddMoreMantras && { opacity: 0.65 },
+            pressed && canAddMoreMantras && styles.pressed,
+          ]}
         >
-          <Ionicons name="add-circle-outline" size={20} color={Colors.primary} />
-          <Text style={styles.addMantraBtnText}>Add Custom Mantra</Text>
+          {canAddMoreMantras ? (
+            <PlusCircle size={19} color={Colors.primary} strokeWidth={2} />
+          ) : (
+            <CheckCircle2 size={19} color={textSub} strokeWidth={2} />
+          )}
+          <Text style={[styles.addMantraBtnText, { color: accentText }]}>
+            {canAddMoreMantras
+              ? `${t('mantras.addMantra')} (${customMantrasCount}/${maxCustomMantras})`
+              : `Custom Mantras Limit Reached (${customMantrasCount}/${maxCustomMantras})`}
+          </Text>
         </Pressable>
+        {!canAddMoreMantras ? (
+          <Text style={[styles.limitHintText, { color: textSub }]}>
+            Delete a custom mantra above if you want to add a different one.
+          </Text>
+        ) : null}
       </ScrollView>
 
       {/* Add Mantra Modal */}
       <AddMantraModal
         visible={isAddModalVisible}
         onClose={() => setIsAddModalVisible(false)}
-        onAddMantra={(newMantra) => addMantra(newMantra)}
+        onAddMantra={(newMantra) => {
+          const res = addMantra(newMantra);
+          if (res.success) {
+            router.push('/(tabs)');
+          }
+        }}
       />
 
-      {/* Japam Divine Paywall */}
-      <JapamDivineModal
-        visible={isPaywallVisible}
-        onClose={() => setPaywallVisible(false)}
-      />
+      {/* Rounds Picker Modal */}
+      {roundsTargetMantra ? (
+        <RoundsPickerModal
+          visible={Boolean(roundsTargetMantra)}
+          mantraId={roundsTargetMantra.id}
+          mantraTitle={roundsTargetMantra.title}
+          initialRounds={roundsTargetMantra.roundsPerSession}
+          onClose={() => setRoundsTargetMantra(null)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -308,7 +550,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(222, 193, 177, 0.25)',
   },
   iconBtn: {
     width: 36,
@@ -327,11 +568,15 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: Colors.primary,
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   brandTitle: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '600',
-    color: Colors.primaryDark,
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   scrollContent: {
     paddingHorizontal: Spacing.lg,
@@ -341,36 +586,32 @@ const styles = StyleSheet.create({
   headerSection: {
     marginBottom: Spacing.md,
   },
-  pradakshinaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginBottom: 4,
-  },
-  saffronDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: Colors.primary,
-  },
-  pradakshinaText: {
-    fontFamily: Typography.fontSansSemiBold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.goldDark,
-    letterSpacing: 1,
-  },
   screenHeadline: {
     fontSize: 24,
     fontWeight: '600',
-    color: Colors.textSecondary,
     letterSpacing: -0.2,
   },
   screenSubtitle: {
     fontFamily: Typography.fontSans,
     fontSize: 13,
-    color: Colors.textMuted,
     marginTop: 2,
+  },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 9,
+    marginBottom: Spacing.md,
+    ...Shadows.subtle,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: Typography.fontSans,
+    fontSize: 13.5,
+    paddingVertical: 2,
   },
   filterRow: {
     flexDirection: 'row',
@@ -381,9 +622,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: 7,
     borderRadius: Radii.full,
-    backgroundColor: Colors.surfaceWarm,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.4)',
   },
   filterPillActive: {
     backgroundColor: Colors.primary,
@@ -392,7 +631,6 @@ const styles = StyleSheet.create({
   filterPillText: {
     fontFamily: Typography.fontSansSemiBold,
     fontSize: 12,
-    color: Colors.textMuted,
   },
   filterPillTextActive: {
     color: '#FFFFFF',
@@ -401,33 +639,36 @@ const styles = StyleSheet.create({
   cardsList: {
     gap: Spacing.md,
   },
+  emptyBox: {
+    borderRadius: Radii.xl,
+    padding: Spacing.xl,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontFamily: Typography.fontSans,
+    fontSize: 13,
+  },
   activeMantraCard: {
-    backgroundColor: Colors.surfaceIvory,
     borderRadius: Radii.xl,
     padding: Spacing.lg,
     borderWidth: 1.5,
-    borderColor: 'rgba(232, 117, 26, 0.45)',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 3,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  cardWatermark: {
-    position: 'absolute',
-    right: -10,
-    bottom: -15,
-    fontSize: 88,
-    color: 'rgba(152, 71, 0, 0.04)',
-    fontFamily: Typography.fontPlayfair,
+    borderColor: 'rgba(220, 107, 25, 0.45)',
+    ...Shadows.diya,
   },
   cardTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.xs,
+  },
+  cardTopActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  deleteIconBtn: {
+    padding: 2,
   },
   activeTagPill: {
     flexDirection: 'row',
@@ -446,29 +687,32 @@ const styles = StyleSheet.create({
   },
   activeTagText: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '700',
-    color: '#321300',
+    color: Colors.primaryDark,
   },
   activeCardTitle: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '600',
-    color: Colors.textSecondary,
     marginTop: 2,
   },
   scriptSubtext: {
     fontFamily: Typography.fontSans,
-    fontSize: 12,
-    color: Colors.textMuted,
+    fontSize: 12.5,
     marginTop: 2,
+  },
+  meaningText: {
+    fontFamily: Typography.fontSans,
+    fontSize: 11.5,
+    fontStyle: 'italic',
+    lineHeight: 16.5,
+    marginTop: 6,
     marginBottom: Spacing.sm,
   },
   metricsBox: {
-    backgroundColor: Colors.surfaceWarm,
     borderRadius: Radii.lg,
     padding: Spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.35)',
     marginBottom: Spacing.sm,
   },
   metricRow: {
@@ -480,24 +724,21 @@ const styles = StyleSheet.create({
   metricLabel: {
     fontFamily: Typography.fontSans,
     fontSize: 11,
-    color: Colors.textMuted,
   },
   metricValue: {
     fontFamily: Typography.fontPlayfair,
     fontSize: 18,
     fontWeight: '700',
-    color: Colors.primaryDark,
   },
   goalValue: {
     fontFamily: Typography.fontSansSemiBold,
     fontSize: 12,
-    color: Colors.textPrimary,
   },
   progressBarTrack: {
     width: '100%',
     height: 6,
     borderRadius: 3,
-    backgroundColor: 'rgba(222, 193, 177, 0.4)',
+    backgroundColor: 'rgba(185, 142, 52, 0.22)',
     overflow: 'hidden',
   },
   progressBarFill: {
@@ -514,7 +755,6 @@ const styles = StyleSheet.create({
   percentText: {
     fontFamily: Typography.fontSansSemiBold,
     fontSize: 11,
-    color: Colors.primaryDark,
   },
   daysText: {
     fontFamily: Typography.fontSans,
@@ -523,63 +763,63 @@ const styles = StyleSheet.create({
   },
   ctaRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 4,
+    gap: 8,
+  },
+  roundsPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 8,
+    borderRadius: Radii.full,
+    borderWidth: 1,
+  },
+  roundsPillText: {
+    fontFamily: Typography.fontSansSemiBold,
+    fontSize: 12,
+    fontWeight: '600',
   },
   chantNowBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: Colors.primary,
     borderRadius: Radii.md,
     paddingHorizontal: Spacing.lg,
-    paddingVertical: 8,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 2,
+    paddingVertical: 9,
+    ...Shadows.saffronGlow,
   },
   chantNowText: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   standardCard: {
-    backgroundColor: Colors.surfaceIvory,
     borderRadius: Radii.xl,
     padding: Spacing.lg,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.4)',
-    shadowColor: Colors.textPrimary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
+    ...Shadows.subtle,
   },
   standardTagPill: {
     paddingHorizontal: Spacing.md,
     paddingVertical: 2,
     borderRadius: Radii.full,
-    backgroundColor: Colors.surfaceContainerHigh,
   },
   standardTagText: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 10,
-    color: Colors.textMuted,
+    fontSize: 10.5,
   },
   standardTitle: {
-    fontSize: 16,
+    fontSize: 16.5,
     fontWeight: '600',
-    color: Colors.textSecondary,
     marginTop: 2,
   },
   standardScript: {
     fontFamily: Typography.fontSans,
     fontSize: 12,
-    color: Colors.textMuted,
     marginTop: 2,
   },
   standardFooter: {
@@ -587,18 +827,37 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: Spacing.sm,
-    paddingTop: Spacing.xs,
+    paddingTop: Spacing.xs + 2,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(222, 193, 177, 0.2)',
   },
   standardChanted: {
     fontFamily: Typography.fontSans,
+    fontSize: 11.5,
+  },
+  standardRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  roundsMiniPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: Radii.full,
+    borderWidth: 1,
+  },
+  roundsMiniText: {
+    fontFamily: Typography.fontSansSemiBold,
     fontSize: 11,
-    color: Colors.textTertiary,
+    fontWeight: '600',
+  },
+  chantNowInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
   },
   tapToSelect: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 11,
+    fontSize: 11.5,
     color: Colors.goldDark,
   },
   addMantraBtn: {
@@ -606,19 +865,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: Colors.surfaceWarm,
     borderRadius: Radii.lg,
     borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: Colors.border,
     paddingVertical: Spacing.md,
     marginTop: Spacing.lg,
+    ...Shadows.subtle,
   },
   addMantraBtnText: {
     fontFamily: Typography.fontSansSemiBold,
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.primaryDark,
+  },
+  limitHintText: {
+    fontFamily: Typography.fontSans,
+    fontSize: 11,
+    textAlign: 'center',
+    marginTop: 6,
   },
   pressed: {
     opacity: 0.85,

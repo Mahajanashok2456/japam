@@ -18,7 +18,6 @@ import Animated, {
   withTiming,
   Easing,
 } from 'react-native-reanimated';
-import { Colors } from '../../constants/theme';
 
 interface AnimatedDiyaProps {
   size?: number;

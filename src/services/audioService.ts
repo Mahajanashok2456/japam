@@ -1,5 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, AudioPlayer } from 'expo-audio';
 import { Platform } from 'react-native';
+import { ChimeSound } from '../types';
 
 class AudioService {
   private bellPlayer: AudioPlayer | null = null;
@@ -43,8 +44,8 @@ class AudioService {
   /**
    * Play the resonant 432Hz temple bell tone (for mala completion and audio preview)
    */
-  async playTempleBell(soundEnabled = true): Promise<void> {
-    if (!soundEnabled) return;
+  async playTempleBell(soundEnabled = true, chimeSound: ChimeSound = 'bell'): Promise<void> {
+    if (!soundEnabled || chimeSound === 'silent') return;
     try {
       await this.configureAudio();
       if (!this.bellPlayer) {
@@ -62,8 +63,8 @@ class AudioService {
   /**
    * Play subtle wooden bead click on each chant tap
    */
-  async playBeadTap(soundEnabled = true): Promise<void> {
-    if (!soundEnabled) return;
+  async playBeadTap(soundEnabled = true, chimeSound: ChimeSound = 'bell'): Promise<void> {
+    if (!soundEnabled || chimeSound === 'silent') return;
     try {
       await this.configureAudio();
       if (!this.clickPlayer) {

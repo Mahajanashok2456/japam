@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
+  Image,
   View,
   Text,
   StyleSheet,
@@ -10,13 +12,45 @@ import {
   Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  AlarmClock,
+  AlertTriangle,
+  ArrowLeft,
+  Globe,
+  HelpCircle,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  SlidersHorizontal,
+  SunMedium,
+  Trash2,
+  User,
+  Vibrate,
+  Volume2,
+} from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Colors, Spacing, Typography, getFont, Radii } from '../../constants/theme';
+import {
+  Colors,
+  Gradients,
+  Radii,
+  Shadows,
+  Spacing,
+  Typography,
+  getFont,
+} from '../../constants/theme';
 import { useSadhana } from '../../context/SadhanaContext';
 import { audioService } from '../../services/audioService';
-import { JapamDivineModal } from '../../components/common/JapamDivineModal';
+import { hapticService } from '../../services/hapticService';
+import { ConsentModal } from '../../components/common/ConsentModal';
+import { AccountChoiceModal } from '../../components/common/AccountChoiceModal';
+import { ReminderTimeModal } from '../../components/common/ReminderTimeModal';
+import {
+  BrassBellEmblem,
+  MalaBeadsIcon,
+  SacredLotusIcon,
+} from '../../components/common/SacredIcons';
 import { MalaSize, ChimeSound, Language } from '../../types';
 
 export default function SettingsScreen() {
@@ -25,19 +59,40 @@ export default function SettingsScreen() {
 
   const {
     preferences,
+    stats,
     updatePreferences,
-    exportCounts,
-    isPaywallVisible,
-    setPaywallVisible,
-    isEyesClosedMode,
+    updateConsent,
+    signOutToGuest,
+    deleteAccountAndData,
+    isDarkTheme,
     toggleEyesClosed,
+    setAppTourVisible,
   } = useSadhana();
 
-  const [exportMessage, setExportMessage] = useState<string>('');
+  const [syncMessage, setSyncMessage] = useState<string>('');
+  const [hapticMessage, setHapticMessage] = useState<string>('');
   const [showCustomModal, setShowCustomModal] = useState<boolean>(false);
+  const [showReminderModal, setShowReminderModal] = useState<boolean>(false);
+  const [showConsentModal, setShowConsentModal] = useState<boolean>(false);
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState<boolean>(false);
+  const [deleteError, setDeleteError] = useState<string>('');
   const [customBeadInput, setCustomBeadInput] = useState<string>('21');
 
   const titleFont = getFont('en', 'heading');
+
+  const bg = isDarkTheme ? Colors.eyesClosedBg : Colors.background;
+  const cardBg = isDarkTheme ? Colors.eyesClosedCard : Colors.surfaceIvory;
+  const warmBg = isDarkTheme ? Colors.eyesClosedSurface : Colors.surfaceWarm;
+  const textMain = isDarkTheme ? Colors.eyesClosedText : Colors.textSecondary;
+  const textBody = isDarkTheme ? Colors.eyesClosedText : Colors.textPrimary;
+  const textSub = isDarkTheme ? Colors.eyesClosedTextMuted : Colors.textMuted;
+  const textDim = isDarkTheme ? Colors.eyesClosedTextMuted : Colors.textTertiary;
+  const borderCol = isDarkTheme ? Colors.eyesClosedBorder : Colors.borderLight;
+  const accentText = isDarkTheme ? Colors.goldLight : Colors.primaryDark;
+
+  const isGuest = preferences.authProvider === 'guest';
 
   const handleMalaSizeChange = (size: MalaSize) => {
     updatePreferences({ malaSize: size });
@@ -52,44 +107,67 @@ export default function SettingsScreen() {
   };
 
   const handleTestBell = async () => {
-    await audioService.playTempleBell(true);
+    await audioService.playTempleBell(true, 'bell');
   };
 
-  const handleExport = async () => {
-    setExportMessage('Generating Sacred Archive...');
-    const result = await exportCounts();
-    setExportMessage(result.message || (result.success ? 'Archive Exported Successfully' : 'Export Failed'));
-    setTimeout(() => setExportMessage(''), 4000);
+  const handleTestVibration = async () => {
+    const ok = await hapticService.triggerTestVibration();
+    setHapticMessage(
+      ok
+        ? 'Vibration triggered! If you did not feel it, check device Touch Feedback / Battery Saver.'
+        : 'Vibration is only available on mobile devices.'
+    );
+    setTimeout(() => setHapticMessage(''), 4000);
   };
+
+  const handleConfirmDeleteAccount = async () => {
+    setDeleteError('');
+    setIsDeletingAccount(true);
+    const res = await deleteAccountAndData();
+    setIsDeletingAccount(false);
+
+    if (!res.success) {
+      setDeleteError(res.message || 'Could not delete account data right now.');
+      return;
+    }
+
+    setShowDeleteModal(false);
+    setSyncMessage(res.message || 'Account and local data deleted.');
+    setTimeout(() => setSyncMessage(''), 5000);
+  };
+
+  const activeChime: ChimeSound = preferences.chimeSound === 'silent' ? 'silent' : 'bell';
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: bg }]}>
       {/* Top App Bar */}
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { borderBottomColor: borderCol }]}>
         <Pressable
           onPress={() => router.push('/(tabs)')}
           style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
           hitSlop={8}
         >
-          <Ionicons name="arrow-back" size={22} color={Colors.primaryDark} />
+          <ArrowLeft size={21} color={accentText} strokeWidth={2} />
         </Pressable>
 
         <View style={styles.topBarCenter}>
           <View style={styles.omTitleRow}>
-            <Text style={styles.omPrefix}>ॐ</Text>
-            <Text style={[styles.topBarTitle, { fontFamily: titleFont }]}>
-              Settings
+            <SacredLotusIcon size={17} color={Colors.primary} focused />
+            <Text style={[styles.topBarTitle, { fontFamily: titleFont, color: accentText }]}>
+              {t('settings.title')}
             </Text>
           </View>
-          <Text style={styles.topBarSubtitle}>SADHANA PREFERENCES</Text>
+          <Text style={[styles.topBarSubtitle, { color: textDim }]}>
+            {t('settings.preferences')}
+          </Text>
         </View>
 
         <Pressable
-          onPress={() => router.push('/onboarding')}
+          onPress={() => setAppTourVisible(true)}
           style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
           hitSlop={8}
         >
-          <Ionicons name="help-circle-outline" size={22} color={Colors.primaryDark} />
+          <HelpCircle size={20} color={accentText} strokeWidth={1.9} />
         </Pressable>
       </View>
 
@@ -97,132 +175,215 @@ export default function SettingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Devotional Sanctuary Greeting Card */}
-        <View style={styles.greetingCard}>
-          <View style={styles.greetingCardContent}>
-            <View style={styles.stillnessPill}>
-              <Ionicons name="sunny" size={13} color={Colors.primary} />
-              <Text style={styles.stillnessPillText}>Sanctuary Stillness</Text>
+        {/* Devotee Profile Card */}
+        <View style={[styles.profileCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
+          <View style={styles.profileTopRow}>
+            {!isGuest && preferences.authAvatarUrl ? (
+              <Image
+                source={{ uri: preferences.authAvatarUrl }}
+                style={styles.profileAvatarImg}
+              />
+            ) : (
+              <View
+                style={[
+                  styles.profileAvatarFallback,
+                  { backgroundColor: warmBg, borderColor: Colors.borderGold },
+                ]}
+              >
+                {isGuest ? (
+                  <User size={22} color={accentText} strokeWidth={1.9} />
+                ) : (
+                  <Text style={[styles.profileInitial, { color: accentText }]}>
+                    {(preferences.authName || preferences.authEmail || 'G')
+                      .trim()
+                      .charAt(0)
+                      .toUpperCase()}
+                  </Text>
+                )}
+              </View>
+            )}
+
+            <View style={{ flex: 1 }}>
+              <View style={styles.profileNameRow}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.profileName, { fontFamily: titleFont, color: textMain }]}
+                >
+                  {isGuest
+                    ? 'Guest Profile'
+                    : preferences.authName?.trim() ||
+                      preferences.authEmail?.split('@')[0] ||
+                      'Devotee'}
+                </Text>
+                {isGuest ? (
+                  <View
+                    style={[
+                      styles.profileRoleBadge,
+                      {
+                        backgroundColor: isDarkTheme ? '#2B1B11' : '#FFF1E6',
+                        borderColor: 'rgba(220, 107, 25, 0.45)',
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.profileRoleText, { color: Colors.primary }]}>
+                      Temporary
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <Text numberOfLines={1} style={[styles.profileEmail, { color: textSub }]}>
+                {isGuest
+                  ? 'Local device storage only — sign in to save permanently'
+                  : preferences.authEmail || 'Google Cloud Linked'}
+              </Text>
+
+              <Text style={[styles.profileIdLabel, { color: accentText }]}>
+                Sanctuary ID: {preferences.userId || '...'}
+              </Text>
             </View>
-            <Text style={[styles.greetingTitle, { fontFamily: titleFont }]}>
-              Discipline of the Spirit
-            </Text>
-            <Text style={styles.greetingSub}>
-              Attune your sacred counting, bells, and dawn reminders for uninterrupted meditation.
-            </Text>
           </View>
-          <View style={styles.lotusIconBox}>
-            <Ionicons name="flower-outline" size={24} color={Colors.primaryDark} />
+
+          {/* Profile Lifetime Stats Strip */}
+          <View style={[styles.profileStatsRow, { backgroundColor: warmBg, borderColor: borderCol }]}>
+            <View style={styles.profileStatItem}>
+              <Text style={[styles.profileStatValue, { fontFamily: titleFont, color: textMain }]}>
+                {stats.lifetimeChants.toLocaleString()}
+              </Text>
+              <Text style={[styles.profileStatLabel, { color: textSub }]}>Lifetime Chants</Text>
+            </View>
+            <View style={[styles.profileStatDivider, { backgroundColor: borderCol }]} />
+            <View style={styles.profileStatItem}>
+              <Text style={[styles.profileStatValue, { fontFamily: titleFont, color: textMain }]}>
+                {stats.lifetimeMalas.toLocaleString()}
+              </Text>
+              <Text style={[styles.profileStatLabel, { color: textSub }]}>Malas</Text>
+            </View>
+            <View style={[styles.profileStatDivider, { backgroundColor: borderCol }]} />
+            <View style={styles.profileStatItem}>
+              <Text style={[styles.profileStatValue, { fontFamily: titleFont, color: textMain }]}>
+                {stats.currentStreakDays}d
+              </Text>
+              <Text style={[styles.profileStatLabel, { color: textSub }]}>Streak</Text>
+            </View>
           </View>
+
+          {isGuest ? (
+            <>
+              <View
+                style={[
+                  styles.guestWarningBox,
+                  {
+                    backgroundColor: isDarkTheme ? '#2B1B11' : '#FFF1E6',
+                    borderColor: 'rgba(220, 107, 25, 0.4)',
+                  },
+                ]}
+              >
+                <AlertTriangle size={16} color={Colors.primary} strokeWidth={2} />
+                <Text style={[styles.guestWarningText, { color: textSub }]}>
+                  Guest data is saved temporarily on this device only and will be lost if you
+                  uninstall the app. Sign in with Google to save permanently.
+                </Text>
+              </View>
+
+              <Pressable
+                onPress={() => setShowAuthModal(true)}
+                style={({ pressed }) => [pressed && styles.pressed]}
+              >
+                <LinearGradient
+                  colors={[...Gradients.saffronButton]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.exportBtn}
+                >
+                  <LogIn size={16} color="#FFFFFF" strokeWidth={2.1} />
+                  <Text style={styles.exportBtnText}>Sign In with Google</Text>
+                </LinearGradient>
+              </Pressable>
+            </>
+          ) : (
+            <Pressable
+              onPress={async () => {
+                await signOutToGuest();
+                setSyncMessage('Switched to Guest Mode (local device cache preserved).');
+                setTimeout(() => setSyncMessage(''), 4000);
+              }}
+              style={({ pressed }) => [
+                styles.secondaryBtn,
+                { backgroundColor: warmBg, borderColor: borderCol },
+                pressed && styles.pressed,
+              ]}
+            >
+              <LogOut size={15} color={accentText} strokeWidth={2} />
+              <Text style={[styles.secondaryBtnText, { color: accentText }]}>Sign Out</Text>
+            </Pressable>
+          )}
+
+          {syncMessage ? (
+            <Text style={[styles.exportStatusText, { color: accentText }]}>{syncMessage}</Text>
+          ) : null}
         </View>
 
         {/* Section 1: Sacred Chanting Preferences */}
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeaderRow}>
-            <MaterialCommunityIcons
-              name="radiobox-marked"
-              size={18}
-              color={Colors.primaryDark}
-            />
-            <Text style={[styles.sectionHeading, { fontFamily: titleFont }]}>
-              Sacred Chanting Preferences
+            <MalaBeadsIcon size={18} color={accentText} />
+            <Text style={[styles.sectionHeading, { fontFamily: titleFont, color: textMain }]}>
+              {t('settings.sacredChanting')}
             </Text>
           </View>
 
-          <View style={styles.cardContainer}>
+          <View style={[styles.cardContainer, { backgroundColor: cardBg, borderColor: borderCol }]}>
             {/* Mala Size */}
             <View style={styles.cardBlock}>
               <View style={styles.rowBetween}>
-                <Text style={styles.cardLabel}>
-                  Mala Size{' '}
-                  <Text style={styles.cardLabelSub}>(Beads per round)</Text>
+                <Text style={[styles.cardLabel, { color: textBody }]}>
+                  {t('settings.malaSize')}{' '}
+                  <Text style={[styles.cardLabelSub, { color: accentText }]}>(Beads per round)</Text>
                 </Text>
-                <Text style={styles.currentMalaBadge}>
-                  ● {preferences.malaSize} Sacred
+                <Text style={[styles.currentMalaBadge, { color: accentText }]}>
+                  {preferences.malaSize} Beads
                 </Text>
               </View>
 
-              {/* 4-Option Segmented Selector */}
-              <View style={styles.segmentGrid}>
-                {/* 108 Beads */}
-                <Pressable
-                  onPress={() => handleMalaSizeChange(108)}
-                  style={[
-                    styles.segmentOption,
-                    preferences.malaSize === 108 && styles.segmentOptionSelected,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentNum,
-                      preferences.malaSize === 108 && styles.segmentTextSelected,
-                    ]}
-                  >
-                    108
-                  </Text>
-                  <Text
-                    style={[
-                      styles.segmentSub,
-                      preferences.malaSize === 108 && styles.segmentTextSelected,
-                    ]}
-                  >
-                    Full Mala
-                  </Text>
-                </Pressable>
+              <View style={[styles.segmentGrid, { backgroundColor: warmBg, borderColor: borderCol }]}>
+                {[
+                  { size: 108, label: t('settings.fullMala', 'Full Mala') },
+                  { size: 54, label: t('settings.halfMala', 'Half Mala') },
+                  { size: 27, label: t('settings.quarterMala', 'Quarter') },
+                ].map((opt) => {
+                  const selected = preferences.malaSize === opt.size;
+                  return (
+                    <Pressable
+                      key={opt.size}
+                      onPress={() => handleMalaSizeChange(opt.size as MalaSize)}
+                      style={[
+                        styles.segmentOption,
+                        selected && styles.segmentOptionSelected,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentNum,
+                          { color: textBody },
+                          selected && styles.segmentTextSelected,
+                        ]}
+                      >
+                        {opt.size}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.segmentSub,
+                          { color: textSub },
+                          selected && styles.segmentTextSelected,
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
 
-                {/* 54 Beads */}
-                <Pressable
-                  onPress={() => handleMalaSizeChange(54)}
-                  style={[
-                    styles.segmentOption,
-                    preferences.malaSize === 54 && styles.segmentOptionSelected,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentNum,
-                      preferences.malaSize === 54 && styles.segmentTextSelected,
-                    ]}
-                  >
-                    54
-                  </Text>
-                  <Text
-                    style={[
-                      styles.segmentSub,
-                      preferences.malaSize === 54 && styles.segmentTextSelected,
-                    ]}
-                  >
-                    Half Mala
-                  </Text>
-                </Pressable>
-
-                {/* 27 Beads */}
-                <Pressable
-                  onPress={() => handleMalaSizeChange(27)}
-                  style={[
-                    styles.segmentOption,
-                    preferences.malaSize === 27 && styles.segmentOptionSelected,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentNum,
-                      preferences.malaSize === 27 && styles.segmentTextSelected,
-                    ]}
-                  >
-                    27
-                  </Text>
-                  <Text
-                    style={[
-                      styles.segmentSub,
-                      preferences.malaSize === 27 && styles.segmentTextSelected,
-                    ]}
-                  >
-                    Quarter
-                  </Text>
-                </Pressable>
-
-                {/* Custom Count */}
                 <Pressable
                   onPress={() => setShowCustomModal(true)}
                   style={[
@@ -230,62 +391,63 @@ export default function SettingsScreen() {
                     ![108, 54, 27].includes(preferences.malaSize) && styles.segmentOptionSelected,
                   ]}
                 >
-                  <Ionicons
-                    name="options-outline"
-                    size={15}
+                  <SlidersHorizontal
+                    size={14}
                     color={
-                      ![108, 54, 27].includes(preferences.malaSize)
-                        ? '#FFFFFF'
-                        : Colors.textMuted
+                      ![108, 54, 27].includes(preferences.malaSize) ? '#FFFFFF' : textSub
                     }
+                    strokeWidth={2}
                   />
                   <Text
                     style={[
                       styles.segmentSub,
+                      { color: textSub, marginTop: 2 },
                       ![108, 54, 27].includes(preferences.malaSize) && styles.segmentTextSelected,
                     ]}
                   >
                     {![108, 54, 27].includes(preferences.malaSize)
                       ? `${preferences.malaSize}`
-                      : 'Custom'}
+                      : t('settings.customMala', 'Custom')}
                   </Text>
                 </Pressable>
               </View>
 
-              <Text style={styles.malaExplainer}>
+              <Text style={[styles.malaExplainer, { color: textDim }]}>
                 Traditional 108 beads represents cosmic wholeness and sacred breath cycles.
               </Text>
             </View>
 
-            <View style={styles.cardDivider} />
+            <View style={[styles.cardDivider, { backgroundColor: borderCol }]} />
 
             {/* Daily Sadhana Reminder */}
             <View style={styles.cardBlock}>
               <View style={styles.rowBetween}>
                 <View style={styles.reminderLeft}>
-                  <View style={styles.reminderIconBox}>
-                    <Ionicons name="alarm-outline" size={20} color={Colors.primary} />
+                  <View
+                    style={[styles.reminderIconBox, { backgroundColor: warmBg, borderColor: borderCol }]}
+                  >
+                    <AlarmClock size={19} color={Colors.primary} strokeWidth={1.9} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.reminderTitle}>Daily Sadhana Reminder</Text>
-                    <View style={styles.muhurtaRow}>
-                      <Ionicons name="partly-sunny-outline" size={13} color={Colors.primary} />
-                      <Text style={styles.muhurtaText}>
-                        Brahma Muhurta ({preferences.dailyReminderTime})
+                    <Text style={[styles.reminderTitle, { color: textBody }]}>
+                      {t('settings.dailyReminder')}
+                    </Text>
+                    <Pressable onPress={() => setShowReminderModal(true)} style={styles.muhurtaRow}>
+                      <SunMedium size={13} color={Colors.primary} strokeWidth={2} />
+                      <Text style={[styles.muhurtaText, { color: accentText }]}>
+                        {preferences.dailyReminderTime} • Tap to set custom time
                       </Text>
-                    </View>
-                    <Text style={styles.muhurtaSub}>
-                      The sacred predawn window for highest spiritual clarity.
+                    </Pressable>
+                    <Text style={[styles.muhurtaSub, { color: textDim }]}>
+                      Alerts in your Android notification bar and in-app when it is time to chant.
                     </Text>
                   </View>
                 </View>
 
                 <Switch
                   value={preferences.dailyReminderEnabled}
-                  onValueChange={(val) =>
-                    updatePreferences({ dailyReminderEnabled: val })
-                  }
-                  trackColor={{ false: '#EAE2D1', true: Colors.primary }}
+                  onValueChange={(val) => updatePreferences({ dailyReminderEnabled: val })}
+                  trackColor={{ false: '#E4D8C4', true: Colors.primary }}
                   thumbColor="#FFFFFF"
                 />
               </View>
@@ -293,45 +455,53 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* Section 2: Sensory & Meditation Feedback */}
+        {/* Section 2: Sensory, Sound, Vibration & Unified Dark Mode */}
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeaderRow}>
-            <Ionicons name="volume-medium-outline" size={18} color={Colors.primaryDark} />
-            <Text style={[styles.sectionHeading, { fontFamily: titleFont }]}>
-              Sensory & Meditation Feedback
+            <Volume2 size={17} color={accentText} strokeWidth={2} />
+            <Text style={[styles.sectionHeading, { fontFamily: titleFont, color: textMain }]}>
+              {t('settings.sensoryFeedback')}
             </Text>
           </View>
 
-          <View style={styles.cardContainer}>
-            {/* Chime Resonance */}
+          <View style={[styles.cardContainer, { backgroundColor: cardBg, borderColor: borderCol }]}>
+            {/* Sound: Temple Bell & Silent only */}
             <View style={styles.cardBlock}>
               <View style={styles.rowBetween}>
-                <Text style={styles.cardLabel}>Chime Resonance</Text>
-                <Pressable onPress={handleTestBell} hitSlop={6}>
-                  <Text style={styles.testBellLink}>🔔 Test Temple Bell</Text>
+                <Text style={[styles.cardLabel, { color: textBody }]}>{t('settings.bellChime')}</Text>
+                <Pressable onPress={handleTestBell} hitSlop={6} style={styles.testBellRow}>
+                  <BrassBellEmblem size={15} />
+                  <Text style={[styles.testBellLink, { color: accentText }]}>
+                    Test Temple Bell
+                  </Text>
                 </Pressable>
               </View>
 
               <View style={styles.chimesRow}>
                 {[
-                  { id: 'bell' as ChimeSound, label: 'Temple Bell (432Hz)' },
-                  { id: 'tanpura' as ChimeSound, label: 'Tanpura Drone' },
-                  { id: 'shankha' as ChimeSound, label: 'Shankha' },
+                  { id: 'bell' as ChimeSound, label: 'Temple Bell' },
                   { id: 'silent' as ChimeSound, label: 'Silent' },
                 ].map((item) => {
-                  const isSelected = preferences.chimeSound === item.id;
+                  const isSelected = activeChime === item.id;
                   return (
                     <Pressable
                       key={item.id}
-                      onPress={() => updatePreferences({ chimeSound: item.id })}
+                      onPress={() =>
+                        updatePreferences({
+                          chimeSound: item.id,
+                          soundEnabled: item.id !== 'silent',
+                        })
+                      }
                       style={[
                         styles.chimePill,
+                        { flex: 1, backgroundColor: warmBg, borderColor: borderCol },
                         isSelected && styles.chimePillSelected,
                       ]}
                     >
                       <Text
                         style={[
                           styles.chimePillText,
+                          { color: textSub, textAlign: 'center' },
                           isSelected && styles.chimePillTextSelected,
                         ]}
                       >
@@ -343,43 +513,65 @@ export default function SettingsScreen() {
               </View>
             </View>
 
-            <View style={styles.cardDivider} />
+            <View style={[styles.cardDivider, { backgroundColor: borderCol }]} />
 
-            {/* Tactile Pulse */}
+            {/* Tactile Vibration Feedback + Test Button */}
             <View style={styles.cardBlock}>
               <View style={styles.rowBetween}>
-                <View>
-                  <Text style={styles.cardLabel}>Tactile Vibration Feedback</Text>
-                  <Text style={styles.malaExplainer}>
-                    Gentle physical pulse confirming each counted bead.
+                <View style={{ flex: 1, paddingRight: Spacing.sm }}>
+                  <Text style={[styles.cardLabel, { color: textBody }]}>
+                    {t('settings.tactileFeedback')}
+                  </Text>
+                  <Text style={[styles.malaExplainer, { color: textDim }]}>
+                    Physical pulse confirming each counted bead.
                   </Text>
                 </View>
                 <Switch
                   value={preferences.tactilePulseEnabled}
-                  onValueChange={(val) =>
-                    updatePreferences({ tactilePulseEnabled: val })
-                  }
-                  trackColor={{ false: '#EAE2D1', true: Colors.primary }}
+                  onValueChange={(val) => {
+                    updatePreferences({ tactilePulseEnabled: val });
+                    if (val) hapticService.triggerBeadTap(true);
+                  }}
+                  trackColor={{ false: '#E4D8C4', true: Colors.primary }}
                   thumbColor="#FFFFFF"
                 />
               </View>
+
+              <Pressable
+                onPress={handleTestVibration}
+                style={({ pressed }) => [
+                  styles.testVibrationBtn,
+                  { backgroundColor: warmBg, borderColor: borderCol },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Vibrate size={16} color={accentText} strokeWidth={1.9} />
+                <Text style={[styles.testVibrationText, { color: accentText }]}>
+                  Test Vibration
+                </Text>
+              </Pressable>
+              {hapticMessage ? (
+                <Text style={[styles.malaExplainer, { color: accentText }]}>{hapticMessage}</Text>
+              ) : null}
             </View>
 
-            <View style={styles.cardDivider} />
+            <View style={[styles.cardDivider, { backgroundColor: borderCol }]} />
 
-            {/* Eyes-Closed Mode */}
+            {/* Unified Dark Mode (Eyes-Closed Sanctuary) */}
             <View style={styles.cardBlock}>
               <View style={styles.rowBetween}>
-                <View>
-                  <Text style={styles.cardLabel}>Eyes-Closed Prayer Ergonomics</Text>
-                  <Text style={styles.malaExplainer}>
-                    Full-screen tap zone with minimal light emission for deep absorption.
+                <View style={{ flex: 1, paddingRight: Spacing.sm }}>
+                  <Text style={[styles.cardLabel, { color: textBody }]}>
+                    Dark Mode (Eyes-Closed Sanctuary)
+                  </Text>
+                  <Text style={[styles.malaExplainer, { color: textDim }]}>
+                    Low-glare dark sanctuary theme across all screens for peaceful chanting.
                   </Text>
                 </View>
                 <Switch
-                  value={isEyesClosedMode}
+                  value={isDarkTheme}
                   onValueChange={toggleEyesClosed}
-                  trackColor={{ false: '#EAE2D1', true: Colors.primary }}
+                  trackColor={{ false: '#E4D8C4', true: Colors.primary }}
                   thumbColor="#FFFFFF"
                 />
               </View>
@@ -390,105 +582,139 @@ export default function SettingsScreen() {
         {/* Section 3: Sacred Language Selection */}
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeaderRow}>
-            <Ionicons name="language-outline" size={18} color={Colors.primaryDark} />
-            <Text style={[styles.sectionHeading, { fontFamily: titleFont }]}>
-              Sacred Language
+            <Globe size={17} color={accentText} strokeWidth={2} />
+            <Text style={[styles.sectionHeading, { fontFamily: titleFont, color: textMain }]}>
+              {t('settings.language')}
             </Text>
           </View>
 
-          <View style={styles.cardContainer}>
-            <View style={styles.cardBlock}>
-              <View style={styles.langGrid}>
-                {[
-                  { id: 'te' as Language, title: 'తెలుగు', sub: 'Telugu' },
-                  { id: 'hi' as Language, title: 'हिन्दी', sub: 'Hindi / Sanskrit' },
-                  { id: 'en' as Language, title: 'English', sub: 'Transliteration' },
-                ].map((item) => {
-                  const isSelected = preferences.language === item.id;
-                  return (
-                    <Pressable
-                      key={item.id}
-                      onPress={() => updatePreferences({ language: item.id })}
+          <View style={[styles.cardContainer, { backgroundColor: cardBg, borderColor: borderCol }]}>
+            <View style={styles.langGrid}>
+              {[
+                { id: 'te' as Language, title: 'తెలుగు', sub: 'Telugu' },
+                { id: 'hi' as Language, title: 'हिन्दी', sub: 'Hindi / Sanskrit' },
+                { id: 'en' as Language, title: 'English', sub: 'Transliteration' },
+              ].map((item) => {
+                const isSelected = preferences.language === item.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => updatePreferences({ language: item.id })}
+                    style={[
+                      styles.langCard,
+                      { backgroundColor: warmBg, borderColor: borderCol },
+                      isSelected && styles.langCardSelected,
+                    ]}
+                  >
+                    <Text
                       style={[
-                        styles.langCard,
-                        isSelected && styles.langCardSelected,
+                        styles.langTitle,
+                        { color: textMain },
+                        isSelected && styles.langTitleSelected,
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.langTitle,
-                          isSelected && styles.langTitleSelected,
-                        ]}
-                      >
-                        {item.title}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.langSub,
-                          isSelected && styles.langSubSelected,
-                        ]}
-                      >
-                        {item.sub}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                      {item.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.langSub,
+                        { color: textDim },
+                        isSelected && styles.langSubSelected,
+                      ]}
+                    >
+                      {item.sub}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         </View>
 
-        {/* Section 4: Sacred Archive & Export */}
+        {/* Section 4: Privacy & Data Consent */}
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeaderRow}>
-            <Ionicons name="archive-outline" size={18} color={Colors.primaryDark} />
-            <Text style={[styles.sectionHeading, { fontFamily: titleFont }]}>
-              Sacred Archive & Backup
+            <ShieldCheck size={17} color={accentText} strokeWidth={2} />
+            <Text style={[styles.sectionHeading, { fontFamily: titleFont, color: textMain }]}>
+              {t('settings.privacyConsentTitle', 'Privacy & Data Consent')}
             </Text>
           </View>
 
-          <View style={styles.cardContainer}>
+          <View style={[styles.cardContainer, { backgroundColor: cardBg, borderColor: borderCol }]}>
             <View style={styles.cardBlock}>
-              <Text style={styles.cardLabel}>Export Counts to File</Text>
-              <Text style={styles.malaExplainer}>
-                Save your consecrated mantras, daily streak, and sadhana history to a JSON file.
-              </Text>
+              <View style={styles.rowBetween}>
+                <View style={{ flex: 1, paddingRight: Spacing.sm }}>
+                  <Text style={[styles.cardLabel, { color: textBody }]}>
+                    MongoDB Cloud Backup Consent
+                  </Text>
+                  <Text style={[styles.malaExplainer, { color: textDim }]}>
+                    Sync your Japa counts, streaks &amp; mantras to cloud under your Unique ID.
+                  </Text>
+                </View>
+                <Switch
+                  value={preferences.consent.cloudSyncConsent}
+                  onValueChange={(val) => updateConsent({ cloudSyncConsent: val })}
+                  trackColor={{ false: '#E4D8C4', true: Colors.primary }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            </View>
+
+            <View style={[styles.cardDivider, { backgroundColor: borderCol }]} />
+
+            <View style={styles.cardBlock}>
+              <View style={styles.rowBetween}>
+                <View style={{ flex: 1, paddingRight: Spacing.sm }}>
+                  <Text style={[styles.cardLabel, { color: textBody }]}>
+                    Future Store Personalization Consent
+                  </Text>
+                  <Text style={[styles.malaExplainer, { color: textDim }]}>
+                    Optional: remember items you click in the upcoming Store to suggest relevant
+                    spiritual products.
+                  </Text>
+                </View>
+                <Switch
+                  value={preferences.consent.personalizationInterestConsent}
+                  onValueChange={(val) =>
+                    updateConsent({ personalizationInterestConsent: val })
+                  }
+                  trackColor={{ false: '#E4D8C4', true: Colors.primary }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
               <Pressable
-                onPress={handleExport}
-                style={({ pressed }) => [styles.exportBtn, pressed && styles.pressed]}
+                onPress={() => setShowConsentModal(true)}
+                style={[styles.consentBtn, { backgroundColor: warmBg, borderColor: borderCol }]}
               >
-                <Ionicons name="download-outline" size={16} color="#FFFFFF" />
-                <Text style={styles.exportBtnText}>Export Sadhana Archive</Text>
+                <ShieldCheck size={16} color={accentText} strokeWidth={1.9} />
+                <Text style={[styles.consentBtnText, { color: accentText }]}>
+                  {t('settings.manageConsent', 'Review Privacy & Data Consent')}
+                </Text>
               </Pressable>
-              {exportMessage ? (
-                <Text style={styles.exportStatusText}>{exportMessage}</Text>
-              ) : null}
+
+              <Pressable
+                onPress={() => {
+                  setDeleteError('');
+                  setShowDeleteModal(true);
+                }}
+                style={({ pressed }) => [
+                  styles.deleteAccountBtn,
+                  {
+                    backgroundColor: isDarkTheme ? '#2B1615' : '#FFF4F2',
+                    borderColor: isDarkTheme ? 'rgba(229, 98, 84, 0.35)' : 'rgba(196, 69, 54, 0.3)',
+                  },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Trash2 size={15} color="#C44536" strokeWidth={2} />
+                <Text style={styles.deleteAccountBtnText}>
+                  Delete Account &amp; Data
+                </Text>
+              </Pressable>
             </View>
           </View>
         </View>
-
-        {/* Japam Divine Upgrade Card */}
-        <Pressable
-          onPress={() => setPaywallVisible(true)}
-          style={({ pressed }) => [styles.divineBanner, pressed && styles.pressed]}
-        >
-          <View style={styles.divineBannerLeft}>
-            <View style={styles.divineIcon}>
-              <Ionicons name="sparkles" size={20} color={Colors.primary} />
-            </View>
-            <View>
-              <Text style={[styles.divineTitle, { fontFamily: titleFont }]}>
-                {preferences.isPremium ? 'Japam Divine Consecrated' : 'Upgrade to Japam Divine'}
-              </Text>
-              <Text style={styles.divineSub}>
-                {preferences.isPremium
-                  ? 'All sacred features and unlimited vows unlocked'
-                  : 'Unlimited sankalpas, file backup & temple resonance'}
-              </Text>
-            </View>
-          </View>
-          <Ionicons name="arrow-forward" size={18} color={Colors.primaryDark} />
-        </Pressable>
       </ScrollView>
 
       {/* Custom Mala Size Modal */}
@@ -499,31 +725,28 @@ export default function SettingsScreen() {
         onRequestClose={() => setShowCustomModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.customModalCard}>
-            <Text style={[styles.customModalTitle, { fontFamily: titleFont }]}>
+          <View style={[styles.customModalCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
+            <Text style={[styles.customModalTitle, { fontFamily: titleFont, color: textMain }]}>
               Custom Mala Size
             </Text>
-            <Text style={styles.customModalDesc}>
+            <Text style={[styles.customModalDesc, { color: textSub }]}>
               Enter how many beads to count per completed round (e.g. 21, 33, 108):
             </Text>
             <TextInput
-              style={styles.customInput}
+              style={[
+                styles.customInput,
+                { backgroundColor: warmBg, borderColor: borderCol, color: accentText },
+              ]}
               keyboardType="number-pad"
               value={customBeadInput}
               onChangeText={setCustomBeadInput}
               maxLength={4}
             />
             <View style={styles.modalBtnRow}>
-              <Pressable
-                onPress={() => setShowCustomModal(false)}
-                style={styles.modalCancelBtn}
-              >
-                <Text style={styles.modalCancelText}>Cancel</Text>
+              <Pressable onPress={() => setShowCustomModal(false)} style={styles.modalCancelBtn}>
+                <Text style={[styles.modalCancelText, { color: textSub }]}>Cancel</Text>
               </Pressable>
-              <Pressable
-                onPress={handleSaveCustomMala}
-                style={styles.modalSaveBtn}
-              >
+              <Pressable onPress={handleSaveCustomMala} style={styles.modalSaveBtn}>
                 <Text style={styles.modalSaveText}>Set Beads</Text>
               </Pressable>
             </View>
@@ -531,11 +754,74 @@ export default function SettingsScreen() {
         </View>
       </Modal>
 
-      {/* Japam Divine Paywall */}
-      <JapamDivineModal
-        visible={isPaywallVisible}
-        onClose={() => setPaywallVisible(false)}
+      {/* Custom Reminder Time Modal */}
+      <ReminderTimeModal
+        visible={showReminderModal}
+        onClose={() => setShowReminderModal(false)}
       />
+
+      {/* Privacy & Data Consent Modal */}
+      <ConsentModal
+        visible={showConsentModal}
+        onClose={() => setShowConsentModal(false)}
+        mode="settings"
+      />
+
+      {/* Google Sign-In / Guest Choice Modal */}
+      <AccountChoiceModal
+        visible={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+      />
+
+      {/* Permanent Delete Account & Data Modal */}
+      <Modal
+        visible={showDeleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!isDeletingAccount) {
+            setShowDeleteModal(false);
+          }
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.customModalCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
+            <Text style={[styles.customModalTitle, { fontFamily: titleFont, color: '#C44536' }]}>
+              Delete Account &amp; Data?
+            </Text>
+            <Text style={[styles.customModalDesc, { color: textSub }]}>
+              {isGuest
+                ? 'This will permanently erase all Japa counts, streaks, custom mantras, and preferences stored on this device.'
+                : 'This will permanently delete your Google-linked Sanctuary profile and Japa backup from our cloud servers, as well as all local data on this device. This cannot be undone.'}
+            </Text>
+
+            {deleteError ? (
+              <Text style={styles.deleteErrorText}>{deleteError}</Text>
+            ) : null}
+
+            <View style={styles.modalBtnRow}>
+              <Pressable
+                disabled={isDeletingAccount}
+                onPress={() => setShowDeleteModal(false)}
+                style={styles.modalCancelBtn}
+              >
+                <Text style={[styles.modalCancelText, { color: textSub }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={isDeletingAccount}
+                onPress={handleConfirmDeleteAccount}
+                style={({ pressed }) => [styles.deleteConfirmBtn, pressed && styles.pressed]}
+              >
+                {isDeletingAccount ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.modalSaveText}>Delete Forever</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -543,7 +829,6 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -552,7 +837,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(222, 193, 177, 0.25)',
   },
   iconBtn: {
     width: 36,
@@ -567,23 +851,16 @@ const styles = StyleSheet.create({
   omTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-  },
-  omPrefix: {
-    fontSize: 14,
-    color: Colors.goldDark,
-    fontWeight: '700',
+    gap: 6,
   },
   topBarTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: Colors.primaryDark,
   },
   topBarSubtitle: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 9,
+    fontSize: 9.5,
     fontWeight: '700',
-    color: Colors.textTertiary,
     letterSpacing: 1,
   },
   scrollContent: {
@@ -592,85 +869,118 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xxl,
     gap: Spacing.lg,
   },
-  greetingCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    backgroundColor: Colors.surfaceWarm,
+  profileCard: {
     borderRadius: Radii.xl,
     padding: Spacing.lg,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.45)',
+    gap: Spacing.md,
+    ...Shadows.diya,
   },
-  greetingCardContent: {
-    flex: 1,
-    paddingRight: Spacing.sm,
-  },
-  stillnessPill: {
+  profileTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    alignSelf: 'flex-start',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 3,
-    borderRadius: Radii.full,
-    backgroundColor: Colors.surfaceContainer,
-    marginBottom: Spacing.xs,
+    gap: Spacing.md,
   },
-  stillnessPillText: {
-    fontFamily: Typography.fontSansSemiBold,
-    fontSize: 10,
-    color: Colors.textSecondary,
+  profileAvatarImg: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
   },
-  greetingTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  greetingSub: {
-    fontFamily: Typography.fontSans,
-    fontSize: 12,
-    color: Colors.textMuted,
-    lineHeight: 18,
-    marginTop: 2,
-  },
-  lotusIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: Radii.lg,
-    backgroundColor: Colors.surfaceContainer,
-    borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.4)',
+  profileAvatarFallback: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 1.5,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  profileInitial: {
+    fontFamily: Typography.fontPlayfair,
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  profileNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  profileName: {
+    fontSize: 18,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  profileRoleBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radii.full,
+    borderWidth: 1,
+  },
+  profileRoleText: {
+    fontFamily: Typography.fontSansSemiBold,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  profileEmail: {
+    fontFamily: Typography.fontSans,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  profileIdLabel: {
+    fontFamily: Typography.fontSansSemiBold,
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 3,
+  },
+  profileStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    paddingVertical: Spacing.sm + 2,
+  },
+  profileStatItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  profileStatValue: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  profileStatLabel: {
+    fontFamily: Typography.fontSans,
+    fontSize: 10.5,
+    marginTop: 1,
+  },
+  profileStatDivider: {
+    width: 1,
+    height: 28,
+  },
   sectionWrap: {
-    gap: Spacing.xs,
+    gap: Spacing.xs + 2,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
     paddingHorizontal: 2,
   },
   sectionHeading: {
     fontSize: 16,
     fontWeight: '600',
-    color: Colors.textSecondary,
   },
   cardContainer: {
-    backgroundColor: Colors.surfaceIvory,
     borderRadius: Radii.xl,
     padding: Spacing.lg,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.45)',
+    ...Shadows.diya,
   },
   cardBlock: {
     gap: Spacing.sm,
   },
   cardDivider: {
     height: 1,
-    backgroundColor: 'rgba(222, 193, 177, 0.3)',
     marginVertical: Spacing.md,
   },
   rowBetween: {
@@ -680,28 +990,23 @@ const styles = StyleSheet.create({
   },
   cardLabel: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '600',
-    color: Colors.textPrimary,
   },
   cardLabelSub: {
     fontSize: 11,
-    color: Colors.primaryDark,
     fontWeight: '400',
   },
   currentMalaBadge: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 11,
-    color: Colors.primaryDark,
+    fontSize: 11.5,
   },
   segmentGrid: {
     flexDirection: 'row',
-    backgroundColor: Colors.surfaceWarm,
     borderRadius: Radii.lg,
     padding: 4,
     gap: 4,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.4)',
   },
   segmentOption: {
     flex: 1,
@@ -717,12 +1022,10 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontSansSemiBold,
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.textPrimary,
   },
   segmentSub: {
     fontFamily: Typography.fontSans,
     fontSize: 10,
-    color: Colors.textMuted,
   },
   segmentTextSelected: {
     color: '#FFFFFF',
@@ -730,7 +1033,6 @@ const styles = StyleSheet.create({
   malaExplainer: {
     fontFamily: Typography.fontSans,
     fontSize: 11,
-    color: Colors.textTertiary,
     lineHeight: 16,
   },
   reminderLeft: {
@@ -744,17 +1046,14 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: Radii.md,
-    backgroundColor: Colors.surfaceWarm,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   reminderTitle: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '600',
-    color: Colors.textPrimary,
   },
   muhurtaRow: {
     flexDirection: 'row',
@@ -765,29 +1064,30 @@ const styles = StyleSheet.create({
   muhurtaText: {
     fontFamily: Typography.fontSansSemiBold,
     fontSize: 11,
-    color: Colors.textSecondary,
   },
   muhurtaSub: {
     fontFamily: Typography.fontSans,
     fontSize: 10,
-    color: Colors.textTertiary,
     marginTop: 2,
+  },
+  testBellRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   testBellLink: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 11,
-    color: Colors.primaryDark,
+    fontSize: 11.5,
   },
   chimesRow: {
-    gap: 6,
+    flexDirection: 'row',
+    gap: 8,
   },
   chimePill: {
     paddingHorizontal: Spacing.md,
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderRadius: Radii.md,
-    backgroundColor: Colors.surfaceWarm,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.4)',
   },
   chimePillSelected: {
     backgroundColor: Colors.primaryLight,
@@ -795,13 +1095,26 @@ const styles = StyleSheet.create({
   },
   chimePillText: {
     fontFamily: Typography.fontSans,
-    fontSize: 12,
-    color: Colors.textMuted,
+    fontSize: 12.5,
   },
   chimePillTextSelected: {
     fontFamily: Typography.fontSansSemiBold,
     fontWeight: '700',
-    color: '#321300',
+    color: Colors.primaryDark,
+  },
+  testVibrationBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    paddingVertical: 9,
+  },
+  testVibrationText: {
+    fontFamily: Typography.fontSansSemiBold,
+    fontSize: 12.5,
+    fontWeight: '600',
   },
   langGrid: {
     flexDirection: 'row',
@@ -813,9 +1126,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     paddingHorizontal: 4,
     borderRadius: Radii.lg,
-    backgroundColor: Colors.surfaceWarm,
     borderWidth: 1,
-    borderColor: 'rgba(222, 193, 177, 0.5)',
   },
   langCardSelected: {
     backgroundColor: Colors.primaryLight,
@@ -825,15 +1136,13 @@ const styles = StyleSheet.create({
   langTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: Colors.textSecondary,
   },
   langTitleSelected: {
-    color: '#321300',
+    color: Colors.primaryDark,
   },
   langSub: {
     fontFamily: Typography.fontSans,
     fontSize: 10,
-    color: Colors.textTertiary,
     marginTop: 2,
     textAlign: 'center',
   },
@@ -841,67 +1150,75 @@ const styles = StyleSheet.create({
     color: Colors.primaryDark,
     fontWeight: '600',
   },
+  guestWarningBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: Spacing.sm,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+  },
+  guestWarningText: {
+    flex: 1,
+    fontFamily: Typography.fontSans,
+    fontSize: 11,
+    lineHeight: 15,
+  },
   exportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: Colors.primary,
     borderRadius: Radii.md,
-    paddingVertical: 9,
-    marginTop: Spacing.xs,
+    paddingVertical: 11,
+    paddingHorizontal: 10,
+    ...Shadows.saffronGlow,
   },
   exportBtnText: {
     fontFamily: Typography.fontSansSemiBold,
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  secondaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+  },
+  secondaryBtnText: {
+    fontFamily: Typography.fontSansSemiBold,
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  consentBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    paddingVertical: 9,
+    marginTop: 4,
+  },
+  consentBtnText: {
+    fontFamily: Typography.fontSansSemiBold,
+    fontSize: 12,
+    fontWeight: '600',
   },
   exportStatusText: {
     fontFamily: Typography.fontSansSemiBold,
     fontSize: 11,
-    color: Colors.primaryDark,
     textAlign: 'center',
     marginTop: 4,
   },
-  divineBanner: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: Spacing.md,
-    borderRadius: Radii.xl,
-    backgroundColor: Colors.surfaceWarm,
-    borderWidth: 1.5,
-    borderColor: 'rgba(232, 117, 26, 0.4)',
-  },
-  divineBannerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    flex: 1,
-  },
-  divineIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primaryLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  divineTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  divineSub: {
-    fontFamily: Typography.fontSans,
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 1,
-  },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(18, 12, 8, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.xl,
@@ -909,35 +1226,29 @@ const styles = StyleSheet.create({
   customModalCard: {
     width: '100%',
     maxWidth: 320,
-    backgroundColor: Colors.surfaceIvory,
     borderRadius: Radii.xl,
     padding: Spacing.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
+    ...Shadows.diya,
   },
   customModalTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: Colors.textSecondary,
     marginBottom: 4,
   },
   customModalDesc: {
     fontFamily: Typography.fontSans,
     fontSize: 12,
-    color: Colors.textMuted,
     lineHeight: 18,
     marginBottom: Spacing.md,
   },
   customInput: {
-    backgroundColor: Colors.surfaceWarm,
     borderRadius: Radii.md,
     borderWidth: 1,
-    borderColor: Colors.border,
     paddingHorizontal: Spacing.md,
     paddingVertical: 8,
     fontSize: 18,
     fontWeight: '700',
-    color: Colors.primaryDark,
     textAlign: 'center',
     marginBottom: Spacing.md,
   },
@@ -953,7 +1264,6 @@ const styles = StyleSheet.create({
   modalCancelText: {
     fontFamily: Typography.fontSans,
     fontSize: 13,
-    color: Colors.textMuted,
   },
   modalSaveBtn: {
     backgroundColor: Colors.primary,
@@ -966,6 +1276,36 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  deleteAccountBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    paddingVertical: 9,
+    marginTop: 6,
+  },
+  deleteAccountBtnText: {
+    fontFamily: Typography.fontSansSemiBold,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#C44536',
+  },
+  deleteConfirmBtn: {
+    backgroundColor: '#C44536',
+    borderRadius: Radii.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 8,
+    minWidth: 120,
+    alignItems: 'center',
+  },
+  deleteErrorText: {
+    fontFamily: Typography.fontSansSemiBold,
+    fontSize: 11.5,
+    color: '#C44536',
+    marginBottom: Spacing.sm,
   },
   pressed: {
     opacity: 0.85,

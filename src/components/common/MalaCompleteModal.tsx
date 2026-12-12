@@ -1,12 +1,15 @@
 import React from 'react';
 import { Modal, View, Text, StyleSheet, Pressable } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Colors, Spacing, Typography, Radii } from '../../constants/theme';
+import { useSadhana } from '../../context/SadhanaContext';
 
 interface MalaCompleteModalProps {
   visible: boolean;
   round: number;
   totalRounds: number;
+  malaSize?: number;
   mantraTitle: string;
   onContinue: () => void;
 }
@@ -15,9 +18,19 @@ export const MalaCompleteModal: React.FC<MalaCompleteModalProps> = ({
   visible,
   round,
   totalRounds,
+  malaSize = 108,
   mantraTitle,
   onContinue,
 }) => {
+  const { t } = useTranslation();
+  const { isDarkTheme } = useSadhana();
+
+  const cardBg = isDarkTheme ? Colors.eyesClosedCard : Colors.surfaceIvory;
+  const warmBg = isDarkTheme ? Colors.eyesClosedSurface : Colors.surfaceWarm;
+  const textMain = isDarkTheme ? Colors.eyesClosedText : Colors.textSecondary;
+  const textMuted = isDarkTheme ? Colors.eyesClosedTextMuted : Colors.textMuted;
+  const borderCol = isDarkTheme ? Colors.eyesClosedBorder : 'rgba(212, 166, 74, 0.5)';
+
   return (
     <Modal
       visible={visible}
@@ -26,24 +39,35 @@ export const MalaCompleteModal: React.FC<MalaCompleteModalProps> = ({
       onRequestClose={onContinue}
     >
       <View style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
+        <View style={[styles.modalCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
           {/* Glowing Aura Ring */}
-          <View style={styles.glowCircle}>
+          <View style={[styles.glowCircle, { backgroundColor: warmBg }]}>
             <MaterialCommunityIcons name="bell-ring" size={44} color={Colors.primary} />
           </View>
 
           <View style={styles.consecrationBadge}>
-            <Text style={styles.consecrationBadgeText}>108 CHANTS CONSECRATED</Text>
+            <Text style={styles.consecrationBadgeText}>
+              {t('counter.sacredBeads', { count: malaSize })}
+            </Text>
           </View>
 
-          <Text style={styles.title}>Mala Consecrated!</Text>
-          <Text style={styles.subtitle}>
-            You have completed Round {round} of {totalRounds} for {mantraTitle}.
+          <Text style={[styles.title, { color: textMain }]}>{t('counter.malaConsecrated')}</Text>
+          <Text style={[styles.subtitle, { color: textMuted }]}>
+            {t('counter.roundCompleted', { round, total: totalRounds, title: mantraTitle })}
           </Text>
 
-          <View style={styles.statBox}>
-            <Text style={styles.statBoxNum}>108</Text>
-            <Text style={styles.statBoxLabel}>Sacred Chants Offered to the Divine</Text>
+          <View style={[styles.statBox, { backgroundColor: warmBg, borderColor: borderCol }]}>
+            <Text
+              style={[
+                styles.statBoxNum,
+                { color: isDarkTheme ? Colors.goldLight : Colors.primaryDark },
+              ]}
+            >
+              {malaSize}
+            </Text>
+            <Text style={[styles.statBoxLabel, { color: textMuted }]}>
+              {t('counter.sacredOffered')}
+            </Text>
           </View>
 
           <Pressable
@@ -51,7 +75,9 @@ export const MalaCompleteModal: React.FC<MalaCompleteModalProps> = ({
             style={({ pressed }) => [styles.continueBtn, pressed && styles.pressed]}
           >
             <Text style={styles.continueBtnText}>
-              {round < totalRounds ? `Begin Round ${round + 1}` : 'Complete Sadhana'}
+              {round < totalRounds
+                ? t('counter.continueNextRound', { round: round + 1 })
+                : t('counter.concludeSession')}
             </Text>
             <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
           </Pressable>
