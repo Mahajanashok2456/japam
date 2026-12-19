@@ -18,10 +18,10 @@ export async function exportSadhanaArchive(
 ): Promise<{ success: boolean; message?: string }> {
   try {
     const todayStr = new Date().toISOString().slice(0, 10);
-    const fileName = `japam-sadhana-archive-${todayStr}.json`;
+    const fileName = `naam-jaap-sadhana-archive-${todayStr}.json`;
 
     const archiveData: ExportArchiveData = {
-      app: 'Japam Sadhana Companion',
+      app: 'Naam Jaap Sadhana Companion',
       exportDate: new Date().toISOString(),
       version: '1.1.0',
       userId: preferences.userId,
@@ -53,7 +53,7 @@ export async function exportSadhanaArchive(
     if (isAvailable) {
       await Sharing.shareAsync(fileUri, {
         mimeType: 'application/json',
-        dialogTitle: 'Export Japam Sadhana Archive',
+        dialogTitle: 'Export Naam Jaap Sadhana Archive',
         UTI: 'public.json',
       });
       return { success: true, message: 'Sadhana counts safely exported' };
@@ -99,7 +99,7 @@ export async function importSadhanaArchive(): Promise<{
     if (!parsed || !parsed.stats || !Array.isArray(parsed.mantras)) {
       return {
         success: false,
-        message: 'Invalid archive file. Please choose a valid Japam JSON backup.',
+        message: 'Invalid archive file. Please choose a valid Naam Jaap JSON backup.',
       };
     }
 

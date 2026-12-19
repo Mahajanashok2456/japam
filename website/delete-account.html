@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Delete Account &amp; Data — Japam Sadhana Companion</title>
+    <title>Delete Account &amp; Data — Naam Jaap Sadhana Companion</title>
     <meta
       name="description"
-      content="Request permanent deletion of your Japam account, Google link, and cloud Japa backup."
+      content="Request permanent deletion of your Naam Jaap account, Google link, and cloud Japa backup."
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -22,7 +22,7 @@
             <path d="M20.8 12.5C17.8 13.2 15.1 14.6 12.5 16.4C15.8 16.5 18.8 15.2 20.8 12.5Z" fill="#A64A08" />
             <path d="M5 18.5C9.5 19.8 14.5 19.8 19 18.5" stroke="#8C4007" stroke-width="1.6" stroke-linecap="round" />
           </svg>
-          <span>Japam</span>
+          <span>Naam Jaap</span>
         </a>
 
         <button
@@ -48,7 +48,7 @@
     <main class="container">
       <article class="doc-card">
         <h1>Account &amp; Data Deletion</h1>
-        <p class="doc-meta">Applies to Japam — Sacred Digital Mala &amp; Sadhana Companion</p>
+        <p class="doc-meta">Applies to Naam Jaap — Sacred Digital Mala &amp; Sadhana Companion</p>
 
         <p>
           You have complete control over your Sadhana data. You can delete your account and all
@@ -57,9 +57,9 @@
         </p>
 
         <section class="doc-section">
-          <h2>Option 1: Instant Deletion Inside the Japam App (Recommended)</h2>
+          <h2>Option 1: Instant Deletion Inside the Naam Jaap App (Recommended)</h2>
           <ol>
-            <li>Open the <strong>Japam</strong> app on your device.</li>
+            <li>Open the <strong>Naam Jaap</strong> app on your device.</li>
             <li>Go to the <strong>Settings</strong> tab.</li>
             <li>Scroll to <strong>Privacy &amp; Data Consent</strong>.</li>
             <li>Tap <strong>Delete Account &amp; Data</strong> and confirm <strong>Delete Forever</strong>.</li>
@@ -81,7 +81,7 @@
 
           <form id="deleteForm" style="margin-top: 16px">
             <div class="form-group">
-              <label for="emailInput">Google Account Email Used in Japam *</label>
+              <label for="emailInput">Google Account Email Used in Naam Jaap *</label>
               <input
                 id="emailInput"
                 type="email"
@@ -101,7 +101,7 @@
               <textarea
                 id="notesInput"
                 rows="3"
-                placeholder="Please delete my Japam account and all cloud data."
+                placeholder="Please delete my Naam Jaap account and all cloud data."
               ></textarea>
             </div>
 
@@ -151,7 +151,7 @@
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span>&copy; 2026 Japam Sadhana Companion.</span>
+        <span>&copy; 2026 Naam Jaap Sadhana Companion.</span>
         <div class="footer-links">
           <a href="./index.html">Home</a>
           <a href="./privacy.html">Privacy</a>
@@ -171,13 +171,13 @@
         var status = document.getElementById('formStatus');
 
         if (!email) {
-          status.textContent = 'Please enter the Google email address linked to your Japam account.';
+          status.textContent = 'Please enter the Google email address linked to your Naam Jaap account.';
           return;
         }
 
-        var subject = encodeURIComponent('Japam Account & Data Deletion Request');
+        var subject = encodeURIComponent('Naam Jaap Account & Data Deletion Request');
         var body = encodeURIComponent(
-          'Please permanently delete my Japam account and all associated MongoDB cloud data.\n\n' +
+          'Please permanently delete my Naam Jaap account and all associated MongoDB cloud data.\n\n' +
             'Google Email: ' +
             email +
             '\n' +
@@ -190,8 +190,8 @@
         );
 
         status.textContent =
-          'Opening your email app to send this request to support@japamapp.com...';
-        window.location.href = 'mailto:support@japamapp.com?subject=' + subject + '&body=' + body;
+          'Opening your email app to send this request to support@naamjaap.com...';
+        window.location.href = 'mailto:support@naamjaap.com?subject=' + subject + '&body=' + body;
       });
     </script>
   </body>

@@ -73,7 +73,7 @@ export const JapamDivineModal: React.FC<JapamDivineModalProps> = ({ visible, onC
 
               <View style={styles.brandPill}>
                 <Ionicons name="flower-outline" size={13} color={Colors.primaryDark} />
-                <Text style={styles.brandPillText}>JAPAM DIVINE</Text>
+                <Text style={styles.brandPillText}>NAAM JAAP DIVINE</Text>
               </View>
 
               <Text style={styles.heroTitle}>Deepen your sadhana</Text>

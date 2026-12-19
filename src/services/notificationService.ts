@@ -119,7 +119,7 @@ class NotificationService {
 
       await scheduleNotificationAsync({
         content: {
-          title: 'Japam — Sadhana Reminder',
+          title: 'Naam Jaap — Sadhana Reminder',
           body: `It is ${timeStr}. Begin your sacred mantra chanting in stillness.`,
           sound: true,
           priority: AndroidNotificationPriority.HIGH,
@@ -154,7 +154,7 @@ class NotificationService {
 
       await scheduleNotificationAsync({
         content: {
-          title: 'Japam — Sadhana Reminder',
+          title: 'Naam Jaap — Sadhana Reminder',
           body: timeStr
             ? `Your daily reminder (${timeStr}) is active. Tap to begin chanting.`
             : 'Your daily sadhana reminder is active. Tap to begin chanting.',

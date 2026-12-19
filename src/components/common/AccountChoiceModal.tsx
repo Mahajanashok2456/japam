@@ -67,7 +67,7 @@ const AccountChoiceModalBody: React.FC<{
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <MaterialCommunityIcons name="account-heart-outline" size={22} color={Colors.primary} />
-          <Text style={[styles.title, { color: textMain }]}>Save Your Japam Data</Text>
+          <Text style={[styles.title, { color: textMain }]}>Save Your Naam Jaap Data</Text>
         </View>
 
         <Pressable onPress={handleGuestContinue} hitSlop={10} style={styles.closeBtn}>

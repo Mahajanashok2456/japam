@@ -128,7 +128,7 @@ export default function MantrasScreen() {
         <View style={styles.brandRow}>
           <SacredLotusIcon size={18} color={Colors.primary} focused />
           <Text style={[styles.brandTitle, { fontFamily: titleFont, color: accentText }]}>
-            Japam
+            Naam Jaap
           </Text>
         </View>
 

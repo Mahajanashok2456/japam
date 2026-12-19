@@ -47,7 +47,7 @@
     "catalogSubtitle": "Tap to add a traditional mantra to your sanctuary",
     "addAndChant": "Add & Chant",
     "noSearchResults": "No mantras match your search.",
-    "freeTierLimit": "Free tier limit: 3 mantras. Upgrade to Japam Divine for unlimited mantras."
+    "freeTierLimit": "Free tier limit: 3 mantras. Upgrade to Naam Jaap Divine for unlimited mantras."
   },
   "progress": {
     "title": "Your Sadhana Progress",
@@ -100,8 +100,8 @@
     "syncNow": "Sync Now",
     "retrieveCloud": "Retrieve Cloud Data",
     "manageConsent": "Review Privacy & Data Consent",
-    "premiumTitle": "Upgrade to Japam Divine",
-    "premiumActiveTitle": "Japam Divine Consecrated",
+    "premiumTitle": "Upgrade to Naam Jaap Divine",
+    "premiumActiveTitle": "Naam Jaap Divine Consecrated",
     "premiumSubtitle": "Unlimited sankalpas, temple resonance & devotion support"
   },
   "onboarding": {

@@ -94,7 +94,7 @@ function RootNavigator() {
     const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
       const content = notification.request.content;
       setBanner({
-        title: content.title || 'Japam — Sadhana Reminder',
+        title: content.title || 'Naam Jaap — Sadhana Reminder',
         body: content.body || 'Begin your daily mantra chanting in sacred stillness.',
       });
       if (dismissTimer) clearTimeout(dismissTimer);

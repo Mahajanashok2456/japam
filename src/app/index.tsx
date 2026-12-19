@@ -33,7 +33,7 @@ export default function Index() {
           { color: isDarkTheme ? Colors.eyesClosedText : Colors.textPrimary },
         ]}
       >
-        Japam
+        Naam Jaap
       </Text>
     </View>
   );

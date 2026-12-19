@@ -32,14 +32,14 @@ const GOOGLE_REDIRECT_URI = cleanEnv(
 
 if (!MONGODB_URI) {
   console.error(
-    '[Japam API] Missing MONGODB_URI. Paste your MongoDB URL into backend/.env before starting the server.'
+    '[Naam Jaap API] Missing MONGODB_URI. Paste your MongoDB URL into backend/.env before starting the server.'
   );
   process.exit(1);
 }
 
 if (!AUTH_SECRET || AUTH_SECRET.length < 16) {
   console.error(
-    '[Japam API] AUTH_SECRET must be at least 16 characters long in backend/.env.'
+    '[Naam Jaap API] AUTH_SECRET must be at least 16 characters long in backend/.env.'
   );
   process.exit(1);
 }
@@ -390,7 +390,7 @@ async function initDb() {
 
       db = database;
       lastDbError = null;
-      console.log(`[Japam API] Connected to MongoDB database "${MONGODB_DB_NAME}"`);
+      console.log(`[Naam Jaap API] Connected to MongoDB database "${MONGODB_DB_NAME}"`);
       return database;
     })().catch((err) => {
       dbPromise = null;
@@ -399,7 +399,7 @@ async function initDb() {
         ...(err?.code !== undefined ? { code: err.code } : {}),
         ...(err?.codeName ? { codeName: err.codeName } : {}),
       };
-      console.error('[Japam API] MongoDB init failed:', lastDbError);
+      console.error('[Naam Jaap API] MongoDB init failed:', lastDbError);
       throw err;
     });
   }
@@ -784,11 +784,11 @@ if (require.main === module && !process.env.VERCEL) {
   initDb()
     .then(() => {
       app.listen(PORT, () => {
-        console.log(`[Japam API] Listening securely on port ${PORT}`);
+        console.log(`[Naam Jaap API] Listening securely on port ${PORT}`);
       });
     })
     .catch(() => {
-      console.error('[Japam API] Failed to connect to MongoDB. Verify MONGODB_URI in backend/.env');
+      console.error('[Naam Jaap API] Failed to connect to MongoDB. Verify MONGODB_URI in backend/.env');
       process.exit(1);
     });
 }

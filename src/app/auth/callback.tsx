@@ -100,7 +100,7 @@ export default function AuthCallbackScreen() {
             onPress={() => router.replace('/(tabs)')}
             style={({ pressed }) => [styles.btn, pressed && { opacity: 0.85 }]}
           >
-            <Text style={styles.btnText}>Return to Japam</Text>
+            <Text style={styles.btnText}>Return to Naam Jaap</Text>
           </Pressable>
         ) : null}
       </View>

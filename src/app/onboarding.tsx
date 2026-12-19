@@ -109,7 +109,7 @@ export default function OnboardingScreen() {
 
             {/* Title & Tagline */}
             <Text style={[styles.splashTitle, { fontFamily: Typography.fontPlayfair }]}>
-              Japam
+              Naam Jaap
             </Text>
             <Text style={[styles.splashTagline, { fontFamily: bodyFont }]}>
               {t('onboarding.splashTagline', 'Chant. Count. Grow.')}
@@ -147,7 +147,7 @@ export default function OnboardingScreen() {
             <Ionicons name="arrow-back" size={22} color={Colors.textSecondary} />
           </Pressable>
           <Text style={[styles.headerBrandTitle, { fontFamily: Typography.fontPlayfair }]}>
-            Japam
+            Naam Jaap
           </Text>
           <Pressable onPress={handleSkip} style={styles.skipButton} hitSlop={12}>
             <Text style={[styles.skipButtonText, { fontFamily: bodyFont }]}>
@@ -399,7 +399,7 @@ export default function OnboardingScreen() {
       {/* Top Header */}
       <View style={styles.stepHeader}>
         <Text style={[styles.headerBrandTitle, { fontFamily: Typography.fontPlayfair }]}>
-          Japam
+          Naam Jaap
         </Text>
         <Pressable onPress={handleSkip} style={styles.skipButton} hitSlop={12}>
           <Text style={[styles.skipButtonText, { fontFamily: bodyFont }]}>
