@@ -2,7 +2,7 @@
   "expo": {
     "name": "Naam Jaap",
     "slug": "japam-app",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "japamapp",
@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.japam.app",
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
