@@ -11,6 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   AlertTriangle,
+  CircleDot,
   Pause,
   Play,
   Repeat,
@@ -18,8 +19,9 @@ import {
   Undo2,
 } from 'lucide-react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { PLAIN_MALA_ID } from '../../constants/initialData';
 import {
   Colors,
   Gradients,
@@ -40,6 +42,7 @@ const AUTO_JAPA_BPM = 30; // Fixed gentle 2 seconds/bead pace
 
 export default function ChantScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -53,6 +56,7 @@ export default function ChantScreen() {
     incrementBead,
     undoBead,
     resetRound,
+    selectMantra,
     preferences,
     isDarkTheme,
     isMalaCompleteModalVisible,
@@ -74,6 +78,7 @@ export default function ChantScreen() {
 
   const [isAutoJapaActive, setIsAutoJapaActive] = useState(false);
   const [isResetModalVisible, setIsResetModalVisible] = useState(false);
+  const [isPlainSwitchModalVisible, setIsPlainSwitchModalVisible] = useState(false);
   const [isRoundsModalVisible, setIsRoundsModalVisible] = useState(false);
 
   const hasAutoOpenedTourRef = useRef(false);
@@ -149,7 +154,15 @@ export default function ChantScreen() {
   ]);
 
   // Curated invocation phrase for the inner mala disc
+  const isPlainMalaActive = activeMantra.id === PLAIN_MALA_ID;
+  const displayMantraTitle = isPlainMalaActive
+    ? t('mantras.plainMalaTitle', activeMantra.title)
+    : activeMantra.title;
+
   const discInvocationText = useMemo(() => {
+    if (activeMantra.id === PLAIN_MALA_ID) {
+      return t('mantras.plainMalaTitle', 'Plain Mala');
+    }
     if (activeMantra.id === 'om-namah-shivaya') {
       return preferences.language === 'te'
         ? 'ఓం నమః శివాయ'
@@ -200,7 +213,7 @@ export default function ChantScreen() {
         : activeMantra.scriptText.en || activeMantra.title;
     const firstPart = raw.split(/[,।|\n]/)[0].trim();
     return firstPart.length > 22 ? firstPart.slice(0, 22) + '...' : firstPart;
-  }, [activeMantra, preferences.language]);
+  }, [activeMantra, preferences.language, t]);
 
   const scriptFont = getFont(preferences.language, 'heading');
   const titleFont = getFont('en', 'heading');
@@ -227,6 +240,19 @@ export default function ChantScreen() {
 
   const handleToggleAutoJapa = () => {
     setIsAutoJapaActive((prev) => !prev);
+  };
+
+  const handleQuickPlainMalaPress = () => {
+    setIsAutoJapaActive(false);
+    if (isPlainMalaActive) {
+      router.push('/(tabs)/mantras');
+      return;
+    }
+    if (currentBead > 0) {
+      setIsPlainSwitchModalVisible(true);
+      return;
+    }
+    selectMantra(PLAIN_MALA_ID);
   };
 
   const modalCardBg = isDarkTheme ? Colors.eyesClosedCard : Colors.surfaceIvory;
@@ -333,6 +359,35 @@ export default function ChantScreen() {
                 ]}
               >
                 {t('counter.roundOf', { current: currentRound, total: totalRounds })}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={(e) => {
+                e.stopPropagation();
+                handleQuickPlainMalaPress();
+              }}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.roundsCenterPill,
+                isDarkTheme && styles.roundsCenterPillDark,
+                pressed && styles.pressed,
+              ]}
+            >
+              <CircleDot
+                size={12.5}
+                color={isDarkTheme ? 'rgba(236, 192, 100, 0.8)' : '#9C7B68'}
+                strokeWidth={1.85}
+              />
+              <Text
+                style={[
+                  styles.roundsCenterText,
+                  { color: isDarkTheme ? 'rgba(246, 235, 218, 0.8)' : '#7D6051' },
+                ]}
+              >
+                {isPlainMalaActive
+                  ? t('counter.switchMantra', 'Mantras')
+                  : t('mantras.plainMalaTitle', 'Plain Mala')}
               </Text>
             </Pressable>
           </View>
@@ -493,11 +548,76 @@ export default function ChantScreen() {
         </View>
       </Modal>
 
+      {/* Switch to Plain Mala Confirmation Modal (when round is in progress) */}
+      <Modal
+        visible={isPlainSwitchModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsPlainSwitchModalVisible(false)}
+      >
+        <View style={styles.resetOverlay}>
+          <View
+            style={[
+              styles.resetCard,
+              { backgroundColor: modalCardBg, borderColor: modalBorderCol },
+            ]}
+          >
+            <View style={[styles.resetIconCircle, { backgroundColor: modalWarmBg }]}>
+              <CircleDot size={24} color={Colors.primary} strokeWidth={2} />
+            </View>
+
+            <Text style={[styles.resetTitle, { fontFamily: titleFont, color: modalTextMain }]}>
+              {t('counter.switchToPlainMalaTitle', 'Switch to Plain Mala?')}
+            </Text>
+            <Text style={[styles.resetDesc, { color: modalTextSub }]}>
+              {t(
+                'counter.switchToPlainMalaDesc',
+                'Switching mid-round will reset the current mala bead count to 0.'
+              )}
+            </Text>
+
+            <View style={styles.resetBtnRow}>
+              <Pressable
+                onPress={() => setIsPlainSwitchModalVisible(false)}
+                style={({ pressed }) => [
+                  styles.resetCancelBtn,
+                  { backgroundColor: modalWarmBg, borderColor: modalBorderCol },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[styles.resetCancelText, { color: modalTextMain }]}>
+                  {t('counter.resetCancel', 'Keep Counting')}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setIsPlainSwitchModalVisible(false);
+                  selectMantra(PLAIN_MALA_ID);
+                }}
+                style={({ pressed }) => [{ flex: 1 }, pressed && styles.pressed]}
+              >
+                <LinearGradient
+                  colors={[...Gradients.saffronButton]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.resetConfirmBtn}
+                >
+                  <Text style={styles.resetConfirmText}>
+                    {t('mantras.plainMalaTitle', 'Plain Mala')}
+                  </Text>
+                </LinearGradient>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Custom Session Rounds Modal */}
       <RoundsPickerModal
         visible={isRoundsModalVisible}
         mantraId={activeMantra.id}
-        mantraTitle={activeMantra.title}
+        mantraTitle={displayMantraTitle}
         initialRounds={totalRounds}
         onClose={() => setIsRoundsModalVisible(false)}
       />
@@ -508,7 +628,7 @@ export default function ChantScreen() {
         round={lastCompletedRound}
         totalRounds={totalRounds}
         malaSize={malaTotal}
-        mantraTitle={activeMantra.title}
+        mantraTitle={displayMantraTitle}
         onContinue={dismissMalaCompleteModal}
       />
 
@@ -570,8 +690,11 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   promptContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
     marginTop: Spacing.xs,
   },
   roundsCenterPill: {

@@ -1,7 +1,27 @@
 import { Mantra, UserPreferences, UserSadhanaStats } from '../types';
 
+export const PLAIN_MALA_ID = 'plain-mala';
+
 // Built-in popular mantras unlocked for all devotees
 export const BUILT_IN_MANTRAS: Mantra[] = [
+  {
+    id: PLAIN_MALA_ID,
+    title: 'Plain Mala',
+    transliteration: 'Chant any mantra freely',
+    scriptText: {
+      en: 'Plain Mala',
+      hi: 'सादा माला',
+      te: 'సాదా మాల',
+    },
+    category: 'daily',
+    tagLabel: 'Chant Any Mantra',
+    totalChanted: 0,
+    goal: 0,
+    roundsPerSession: 5,
+    isFavorite: false,
+    isActiveDaily: false,
+    meaning: 'An open mala counter to chant any personal, Guru, or chosen mantra.',
+  },
   {
     id: 'om-namah-shivaya',
     title: 'Om Namah Shivaya',

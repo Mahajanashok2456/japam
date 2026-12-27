@@ -24,7 +24,9 @@
     "sacredOffered": "ईश्वर को समर्पित पावन जाप",
     "roundCompleted": "आपने {{title}} का चक्र {{round}} / {{total}} पूर्ण कर लिया है।",
     "continueNextRound": "चक्र {{round}} आरंभ करें",
-    "concludeSession": "साधना पूर्ण करें"
+    "concludeSession": "साधना पूर्ण करें",
+    "switchToPlainMalaTitle": "सादा माला पर जाएं?",
+    "switchToPlainMalaDesc": "चक्र के बीच बदलने से वर्तमान माला मनका संख्या 0 पर रीसेट हो जाएगी।"
   },
   "mantras": {
     "title": "पवित्र मंत्र",
@@ -47,7 +49,12 @@
     "catalogSubtitle": "अपनी साधना में पारंपरिक मंत्र जोड़ने के लिए स्पर्श करें",
     "addAndChant": "जोड़ें और जाप करें",
     "noSearchResults": "कोई मंत्र नहीं मिला।",
-    "freeTierLimit": "निःशुल्क सीमा: केवल 3 मंत्र। असीमित मंत्रों के लिए नाम जाप डिवाइन में अपग्रेड करें।"
+    "freeTierLimit": "निःशुल्क सीमा: केवल 3 मंत्र। असीमित मंत्रों के लिए नाम जाप डिवाइन में अपग्रेड करें।",
+    "plainMalaTitle": "सादा माला",
+    "plainMalaTag": "कोई भी मंत्र जपें",
+    "plainMalaActiveTag": "मुक्त जाप • सक्रिय",
+    "plainMalaSubtitle": "कोई भी मंत्र स्वतंत्र रूप से जपें",
+    "plainMalaMeaning": "किसी भी व्यक्तिगत, गुरु या इष्ट मंत्र के जाप के लिए एक खुला माला काउंटर।"
   },
   "progress": {
     "title": "आपकी साधना प्रगति",

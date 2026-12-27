@@ -36,6 +36,7 @@ import { useSadhana } from '../../context/SadhanaContext';
 import { AddMantraModal } from '../../components/common/AddMantraModal';
 import { RoundsPickerModal } from '../../components/common/RoundsPickerModal';
 import { SacredLotusIcon } from '../../components/common/SacredIcons';
+import { PLAIN_MALA_ID } from '../../constants/initialData';
 import { Mantra } from '../../types';
 
 type FilterTab = 'all' | 'sankalpas' | 'traditional' | 'favorites';
@@ -89,7 +90,7 @@ export default function MantrasScreen() {
   };
 
   const filteredMantras = useMemo(() => {
-    return mantras.filter((m) => {
+    const filtered = mantras.filter((m) => {
       if (!matchesSearch(m, searchQuery)) return false;
       if (activeFilter === 'favorites') return m.isFavorite;
       if (activeFilter === 'sankalpas')
@@ -98,13 +99,21 @@ export default function MantrasScreen() {
         );
       if (activeFilter === 'traditional')
         return (
-          m.category === 'vedic' ||
-          m.category === 'healing' ||
-          m.category === 'bhakti' ||
-          m.category === 'traditional' ||
-          m.category === 'daily'
+          m.id !== PLAIN_MALA_ID &&
+          (m.category === 'vedic' ||
+            m.category === 'healing' ||
+            m.category === 'bhakti' ||
+            m.category === 'traditional' ||
+            m.category === 'daily')
         );
       return true;
+    });
+
+    // Keep Plain Mala pinned at the top so testers can access unguided chanting immediately
+    return [...filtered].sort((a, b) => {
+      if (a.id === PLAIN_MALA_ID) return -1;
+      if (b.id === PLAIN_MALA_ID) return 1;
+      return 0;
     });
   }, [mantras, activeFilter, searchQuery]);
 
@@ -233,7 +242,14 @@ export default function MantrasScreen() {
           ) : (
             filteredMantras.map((mantra) => {
               const isCurrentlyActive = mantra.id === activeMantraId;
+              const isPlainMala = mantra.id === PLAIN_MALA_ID;
               const isCustom = Boolean(mantra.isCustom || mantra.id.startsWith('custom-'));
+              const displayTitle = isPlainMala
+                ? t('mantras.plainMalaTitle', mantra.title)
+                : mantra.title;
+              const displayMeaning = isPlainMala
+                ? t('mantras.plainMalaMeaning', mantra.meaning || '')
+                : mantra.meaning;
               const hasGoal = mantra.goal > 0;
               const progressPercent = hasGoal
                 ? Math.min(
@@ -259,7 +275,11 @@ export default function MantrasScreen() {
                       <View style={styles.activeTagPill}>
                         <View style={styles.pulseDot} />
                         <Text style={styles.activeTagText}>
-                          {isCustom ? 'Custom • Active' : t('mantras.activeDaily')}
+                          {isCustom
+                            ? 'Custom • Active'
+                            : isPlainMala
+                            ? t('mantras.plainMalaActiveTag', 'Free Chanting • Active')
+                            : t('mantras.activeDaily')}
                         </Text>
                       </View>
 
@@ -290,14 +310,16 @@ export default function MantrasScreen() {
                         { fontFamily: titleFont, color: textMain },
                       ]}
                     >
-                      {mantra.title}
+                      {displayTitle}
                     </Text>
                     <Text style={[styles.scriptSubtext, { color: textSub }]}>
-                      {mantra.scriptText.hi} • {mantra.scriptText.te}
+                      {isPlainMala
+                        ? t('mantras.plainMalaSubtitle', 'Chant any mantra freely')
+                        : `${mantra.scriptText.hi} • ${mantra.scriptText.te}`}
                     </Text>
-                    {mantra.meaning ? (
+                    {displayMeaning ? (
                       <Text style={[styles.meaningText, { color: textSub }]}>
-                        &ldquo;{mantra.meaning}&rdquo;
+                        &ldquo;{displayMeaning}&rdquo;
                       </Text>
                     ) : null}
 
@@ -402,7 +424,11 @@ export default function MantrasScreen() {
                   <View style={styles.cardTopRow}>
                     <View style={[styles.standardTagPill, { backgroundColor: warmBg }]}>
                       <Text style={[styles.standardTagText, { color: textSub }]}>
-                        {isCustom ? 'Custom Mantra' : mantra.tagLabel}
+                        {isCustom
+                          ? 'Custom Mantra'
+                          : isPlainMala
+                          ? t('mantras.plainMalaTag', mantra.tagLabel)
+                          : mantra.tagLabel}
                       </Text>
                     </View>
 
@@ -433,18 +459,20 @@ export default function MantrasScreen() {
                       { fontFamily: titleFont, color: textMain },
                     ]}
                   >
-                    {mantra.title}
+                    {displayTitle}
                   </Text>
                   <Text style={[styles.standardScript, { color: textSub }]}>
-                    {preferences.language === 'te'
+                    {isPlainMala
+                      ? t('mantras.plainMalaSubtitle', 'Chant any mantra freely')
+                      : preferences.language === 'te'
                       ? mantra.scriptText.te
                       : preferences.language === 'hi'
                       ? mantra.scriptText.hi
                       : mantra.transliteration}
                   </Text>
-                  {mantra.meaning ? (
+                  {displayMeaning ? (
                     <Text numberOfLines={2} style={[styles.meaningText, { color: textSub }]}>
-                      {mantra.meaning}
+                      {displayMeaning}
                     </Text>
                   ) : null}
 
@@ -529,7 +557,11 @@ export default function MantrasScreen() {
         <RoundsPickerModal
           visible={Boolean(roundsTargetMantra)}
           mantraId={roundsTargetMantra.id}
-          mantraTitle={roundsTargetMantra.title}
+          mantraTitle={
+            roundsTargetMantra.id === PLAIN_MALA_ID
+              ? t('mantras.plainMalaTitle', roundsTargetMantra.title)
+              : roundsTargetMantra.title
+          }
           initialRounds={roundsTargetMantra.roundsPerSession}
           onClose={() => setRoundsTargetMantra(null)}
         />

@@ -24,7 +24,9 @@
     "sacredOffered": "Sacred Chants Offered to the Divine",
     "roundCompleted": "You have completed Round {{round}} of {{total}} for {{title}}.",
     "continueNextRound": "Begin Round {{round}}",
-    "concludeSession": "Complete Sadhana"
+    "concludeSession": "Complete Sadhana",
+    "switchToPlainMalaTitle": "Switch to Plain Mala?",
+    "switchToPlainMalaDesc": "Switching mid-round will reset the current mala bead count to 0."
   },
   "mantras": {
     "title": "Sacred Mantras",
@@ -47,7 +49,12 @@
     "catalogSubtitle": "Tap to add a traditional mantra to your sanctuary",
     "addAndChant": "Add & Chant",
     "noSearchResults": "No mantras match your search.",
-    "freeTierLimit": "Free tier limit: 3 mantras. Upgrade to Naam Jaap Divine for unlimited mantras."
+    "freeTierLimit": "Free tier limit: 3 mantras. Upgrade to Naam Jaap Divine for unlimited mantras.",
+    "plainMalaTitle": "Plain Mala",
+    "plainMalaTag": "Chant Any Mantra",
+    "plainMalaActiveTag": "Free Chanting • Active",
+    "plainMalaSubtitle": "Chant any mantra freely",
+    "plainMalaMeaning": "An open mala counter to chant any personal, Guru, or chosen mantra."
   },
   "progress": {
     "title": "Your Sadhana Progress",
